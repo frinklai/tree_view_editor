@@ -1,288 +1,1069 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tree Property Editor</title>
-  <style>
-    *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",Arial,sans-serif;background:#f5f7fb;color:#1f2937}button,input,select{font-family:inherit}button{border:0;border-radius:6px;cursor:pointer;font-size:13px;padding:6px 10px;background:#2563eb;color:#fff;transition:.15s;white-space:nowrap}button:hover{background:#1d4ed8}button:disabled{cursor:not-allowed;opacity:.45}.secondary{background:#e5e7eb;color:#374151}.secondary:hover:not(:disabled){background:#d1d5db}.danger{background:#dc2626}.danger:hover:not(:disabled){background:#b91c1c}.small{padding:4px 8px;font-size:12px}input,select{border:1px solid #d1d5db;border-radius:6px;padding:7px 8px;font-size:14px;outline:0;background:#fff}input:focus,select:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.15)}.app{height:100vh;display:flex;flex-direction:column}.top-bar{background:#fff;border-bottom:1px solid #e5e7eb;padding:14px 18px;display:flex;flex-direction:column;gap:10px}.top-title-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.top-title{font-size:20px;font-weight:700;color:#111827}.top-actions,.panel-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.status-label{font-size:12px;color:#6b7280;max-width:260px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.search-toggle-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.search-content{display:flex;flex-direction:column;gap:10px}.search-content.collapsed{display:none}.global-search{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;position:relative}.global-search input{width:100%}.property-filter{display:grid;grid-template-columns:110px minmax(120px,1fr) 110px minmax(120px,1fr) 120px minmax(120px,1fr) auto auto;gap:8px;align-items:center}.property-filter label{font-size:13px;font-weight:700;color:#4b5563}.filter-status{font-size:12px;color:#6b7280}.filter-status.active{color:#b45309;font-weight:700}@media(max-width:960px){.property-filter{grid-template-columns:1fr}.property-filter label{margin-top:4px}}.search-results{background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 10px 25px rgba(15,23,42,.08);overflow:hidden;max-height:260px;overflow-y:auto}.global-search-results{position:absolute;left:0;right:100px;top:42px;z-index:20}.search-result-item{padding:10px 12px;border-bottom:1px solid #f3f4f6;cursor:pointer;display:flex;flex-direction:column;gap:3px}.search-result-item:hover{background:#f9fafb}.search-result-name{font-size:14px;font-weight:600;color:#111827}.search-result-path{font-size:12px;color:#6b7280}.empty-result{padding:10px 12px;color:#6b7280;font-size:13px}.main{--left-panel-width:35%;flex:1;display:grid;grid-template-columns:var(--left-panel-width) 8px 1fr;min-height:0;overflow:hidden}.tree-panel,.right-panel{min-height:0;overflow:auto}.tree-panel{background:#fff;border-right:1px solid #e5e7eb;padding:16px}.resize-handle{width:8px;cursor:col-resize;background:linear-gradient(to right,#eef2f7,#dbe3ef,#eef2f7);position:relative;z-index:5}.resize-handle:before{content:"";position:absolute;top:50%;left:50%;width:2px;height:44px;transform:translate(-50%,-50%);background:#9ca3af;border-radius:999px}.resize-handle:hover,.resize-handle.active{background:#bfdbfe}body.resizing{cursor:col-resize;user-select:none}.right-panel{padding:16px}.panel-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,.05);overflow:hidden}.panel-header{padding:14px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fbfdff;flex-wrap:wrap}.panel-title{font-size:16px;font-weight:700;color:#111827}.panel-body{padding:16px}.tree-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}.tree-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.scope-checkbox{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#374151;white-space:nowrap}.scope-checkbox input{width:15px;height:15px}.tree-title{font-size:18px;font-weight:700;color:#111827}.tree-list,.tree-children{list-style:none;margin:0}.tree-list{padding:0}.tree-children{margin-left:15px;padding-left:18px;border-left:1px dashed #cbd5e1}.tree-list li,.tree-children li{position:relative}.tree-children>li:before{content:"";position:absolute;top:20px;left:-18px;width:16px;border-top:1px dashed #cbd5e1}.tree-node-row{display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:8px;cursor:pointer;margin-bottom:3px;min-height:38px;border:1px solid transparent}.tree-node-row:hover{background:#f3f4f6}.tree-node-row.selected{background:#dbeafe;color:#1d4ed8;font-weight:700}.tree-node-row.multi-selected:not(.selected){background:#fef3c7;border-color:#f59e0b}.tree-node-row.drag-over{background:#dcfce7;border-color:#22c55e}.tree-node-row.drag-before{border-top:3px solid #2563eb}.tree-node-row.drag-after{border-bottom:3px solid #2563eb}.tree-node-row.dragging{opacity:.45}.expand-btn{width:24px;height:24px;padding:0;border-radius:6px;background:#f8fafc;color:#374151;border:1px solid #cbd5e1;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;line-height:1}.expand-btn:hover{background:#e5e7eb}.expand-btn.empty{cursor:default;opacity:.3;border-style:dashed;background:transparent}.node-name{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:16px;min-width:80px}.node-rename-input{flex:1;min-width:80px;font-size:16px;font-weight:600;padding:4px 7px;border:1px solid #2563eb;border-radius:6px;background:#fff;color:#111827}.node-actions{display:none;gap:4px;flex-wrap:nowrap}.tree-node-row:hover .node-actions,.tree-node-row.selected .node-actions{display:flex}.node-summary-toolbar{display:flex;justify-content:flex-end;margin-bottom:8px}.selected-node-summary{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;font-size:14px;margin-bottom:14px;padding:12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px}.selected-node-summary.collapsed{display:none}.summary-label{color:#6b7280}.summary-value{color:#111827;font-weight:600;word-break:break-word}.property-list{display:flex;flex-direction:column;gap:12px}.property-row{border:1px solid #e5e7eb;border-radius:10px;padding:12px;background:#fff;display:grid;grid-template-columns:minmax(160px,1fr) minmax(180px,1.2fr) 140px auto auto;gap:10px;align-items:center}.property-field{display:flex;flex-direction:column;gap:6px}.property-field-inline{flex-direction:row;align-items:center;gap:8px}.property-field-inline label{min-width:max-content;flex-shrink:0}.property-field-inline input{flex:1}.property-field label{font-size:12px;font-weight:700;color:#6b7280}.property-field input,.property-field select{width:100%}.checkbox-field{display:flex;align-items:center;gap:7px;padding-top:0;font-size:13px;color:#374151;white-space:nowrap;align-self:center}.checkbox-field input{width:16px;height:16px}.property-actions{padding-top:0;align-self:center}.reference-editor{display:flex;flex-direction:column;gap:8px;position:relative}.reference-value{padding:8px 10px;border-radius:8px;background:#f3f4f6;font-size:13px;color:#374151;min-height:34px;display:flex;align-items:center;word-break:break-word}.reference-results{max-height:180px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px;background:#fff}.hidden-file-input{display:none}.toast{position:fixed;right:20px;bottom:20px;background:#111827;color:#fff;border-radius:8px;padding:10px 14px;font-size:14px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s;z-index:80}.toast.show{opacity:1;transform:translateY(0)}.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.48);display:none;align-items:center;justify-content:center;z-index:70;padding:20px}.modal-overlay.show{display:flex}.modal{width:min(760px,96vw);max-height:90vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(15,23,42,.25);border:1px solid #e5e7eb}.modal-header{padding:14px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;gap:12px;align-items:center}.modal-title{font-size:17px;font-weight:800;color:#111827}.modal-body{padding:16px;display:flex;flex-direction:column;gap:12px}.modal-footer{padding:12px 16px;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}.form-grid{display:grid;grid-template-columns:160px 1fr;gap:10px 12px;align-items:center}.help-text{font-size:13px;color:#6b7280;line-height:1.55}.radio-row{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid #e5e7eb;border-radius:10px}.radio-row input{margin-top:3px}.badge{display:inline-flex;align-items:center;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:12px;padding:2px 8px;font-weight:700}@media(max-width:960px){.main{grid-template-columns:1fr;grid-template-rows:minmax(260px,45vh) 8px 1fr}.tree-panel{border-right:0;border-bottom:1px solid #e5e7eb}.resize-handle{width:100%;height:8px;cursor:row-resize}.resize-handle:before{width:44px;height:2px}body.resizing{cursor:row-resize}.property-row{grid-template-columns:1fr}.checkbox-field,.property-actions{padding-top:0}.global-search-results{right:0}.form-grid{grid-template-columns:1fr}}
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tree Grid Property Editor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",Arial,sans-serif;background:#f5f7fb;color:#1f2937}
+button,input,select{font-family:inherit}
+button{border:0;border-radius:6px;cursor:pointer;font-size:13px;padding:6px 10px;background:#2563eb;color:#fff;transition:.15s;white-space:nowrap}
+button:hover{background:#1d4ed8}
+button:disabled{cursor:not-allowed;opacity:.45}
+.secondary{background:#e5e7eb;color:#374151}
+.secondary:hover:not(:disabled){background:#d1d5db}
+.danger{background:#dc2626}
+.danger:hover:not(:disabled){background:#b91c1c}
+.small{padding:4px 8px;font-size:12px}
+input,select{border:1px solid #d1d5db;border-radius:6px;padding:6px 8px;font-size:14px;outline:0;background:#fff}
+input:focus,select:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.app{height:100vh;display:flex;flex-direction:column}
+.top-bar{background:#fff;border-bottom:1px solid #e5e7eb;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.top-title-row{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.top-title{font-size:20px;font-weight:800;color:#111827}
+.top-actions,.panel-actions,.tree-toolbar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.icon-square-btn{width:36px;height:32px;padding:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center}
+.icon-square-btn svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.icon-expand{background:#2f3136;color:#ffffff;border:1px solid #2f3136}
+.icon-expand:hover{background:#1f2937}
+.icon-collapse{background:#ffffff;color:#111827;border:1px solid #9ca3af}
+.icon-collapse:hover{background:#f3f4f6}
+.header-delete{font-size:12px;padding:2px 7px;border-radius:6px;background:#e5e7eb;color:#4b5563;border:1px solid #d1d5db}
+.header-delete:hover:not(:disabled){background:#d1d5db;color:#111827}
+.status-label{font-size:12px;color:#6b7280;max-width:260px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.search-toggle-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.search-content{display:flex;flex-direction:column;gap:10px}
+.search-content.collapsed{display:none}
+.global-search{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;position:relative}
+.global-search input{width:100%}
+.property-filter{display:grid;grid-template-columns:110px minmax(120px,1fr) 110px minmax(120px,1fr) 120px minmax(120px,1fr) auto auto;gap:8px;align-items:center}
+.property-filter label{font-size:13px;font-weight:700;color:#4b5563}
+.filter-status{font-size:12px;color:#6b7280}
+.filter-status.active{color:#b45309;font-weight:800}
+.search-results{background:#fff;border:1px solid #e5e7eb;border-radius:8px;box-shadow:0 10px 25px rgba(15,23,42,.08);overflow:hidden;max-height:260px;overflow-y:auto}
+.global-search-results{position:absolute;left:0;right:100px;top:42px;z-index:30}
+.search-result-item{padding:10px 12px;border-bottom:1px solid #f3f4f6;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.search-result-item:hover{background:#f9fafb}
+.search-result-name{font-size:14px;font-weight:700;color:#111827}
+.search-result-path{font-size:12px;color:#6b7280}
+.empty-result{padding:10px 12px;color:#6b7280;font-size:13px}
+
+.main{--left-panel-width:62%;flex:1;display:grid;grid-template-columns:var(--left-panel-width) 8px 1fr;min-height:0;overflow:hidden}
+.left-panel,.right-panel{min-height:0;overflow:auto}
+.left-panel{background:#fff;border-right:1px solid #e5e7eb;padding:14px}
+.resize-handle{width:8px;cursor:col-resize;background:linear-gradient(to right,#eef2f7,#dbe3ef,#eef2f7);position:relative;z-index:5}
+.resize-handle:before{content:"";position:absolute;top:50%;left:50%;width:2px;height:44px;transform:translate(-50%,-50%);background:#9ca3af;border-radius:999px}
+.resize-handle:hover,.resize-handle.active{background:#bfdbfe}
+body.resizing{cursor:col-resize;user-select:none}
+.right-panel{padding:14px;overflow:auto}
+.panel-card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 1px 3px rgba(15,23,42,.05);overflow:hidden}.right-panel .panel-card{min-width:780px}
+.panel-header{padding:12px 14px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#fbfdff;flex-wrap:wrap}
+.panel-title{font-size:16px;font-weight:800;color:#111827}
+.panel-body{padding:14px;overflow-x:auto}
+.tree-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tree-title{font-size:18px;font-weight:800;color:#111827}
+.scope-checkbox{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#374151;white-space:nowrap}
+.scope-checkbox input{width:15px;height:15px}
+.grid-wrap{border:1px solid #e5e7eb;border-radius:10px;overflow:auto;max-height:calc(100vh - 225px);background:#fff}
+.tree-grid{border-collapse:separate;border-spacing:0;width:max-content;min-width:max-content;table-layout:fixed}
+.tree-grid th,.tree-grid td{border-right:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;height:36px;background:#fff}
+.tree-grid th{position:sticky;top:0;z-index:10;background:#f8fafc;font-size:13px;color:#374151;text-align:left;font-weight:800;padding:0}
+.tree-grid td{font-size:14px;padding:4px 6px;vertical-align:middle}
+.tree-grid tbody tr:not(.selected):not(.multi-selected):hover td{background:#f3f4f6}
+.tree-grid tr.selected td{background:#dbeafe}
+.tree-grid tr.selected .node-name{color:#1d4ed8;font-weight:800}
+.tree-grid tr.selected .node-name-input{color:#1d4ed8}
+.tree-grid tr.multi-selected td{background:#fef3c7}
+.tree-grid tr.drag-over td{background:#dcfce7}
+.tree-grid tr.drag-before td{border-top:3px solid #2563eb}
+.tree-grid tr.drag-after td{border-bottom:3px solid #2563eb}
+.tree-grid tr.dragging{opacity:.45}
+.header-cell{position:relative;height:36px;display:flex;align-items:center;gap:6px;padding:0 8px;user-select:none}
+.header-title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.header-title-input{width:100%;font-weight:700}
+.header-delete{font-size:12px;padding:2px 7px;border-radius:6px;background:#e5e7eb;color:#4b5563;border:1px solid #d1d5db}
+.col-resizer{position:absolute;top:0;right:-4px;width:8px;height:100%;cursor:col-resize;z-index:20}
+.col-resizer:hover{background:rgba(37,99,235,.25)}
+.node-tree-cell{padding-right:6px}
+.node-cell{display:flex;align-items:center;gap:6px;white-space:nowrap;width:100%;min-width:0}
+.indent{display:inline-block;flex:0 0 auto}
+.expand-btn{width:22px;height:22px;padding:0;border-radius:6px;background:#f8fafc;color:#374151;border:1px solid #cbd5e1;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800;line-height:1}
+.expand-btn:hover{background:#e5e7eb}
+.expand-btn.empty{cursor:default;opacity:.3;border-style:dashed;background:transparent}
+.node-name{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;max-width:260px;min-width:0}
+.node-name-input{font-size:15px;font-weight:700;min-width:140px;border-color:#2563eb}
+.node-actions{display:none;gap:4px;margin-left:auto;justify-content:flex-end;flex-shrink:0}
+tr.selected .node-actions{display:flex}
+.table-cell-input{width:100%;height:28px;border:0;background:transparent;padding:4px 6px;border-radius:4px}
+.table-cell-input:focus{background:#fff;border:1px solid #2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.drop-hint{font-size:12px;color:#6b7280;margin:8px 0 0 2px}
+
+.node-summary-toolbar{display:flex;justify-content:flex-end;margin-bottom:8px}
+.selected-node-summary{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;font-size:14px;margin-bottom:14px;padding:12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px}
+.selected-node-summary.collapsed{display:none}
+.summary-label{color:#6b7280}
+.summary-value{color:#111827;font-weight:600;word-break:break-word}
+.property-list{display:flex;flex-direction:column;gap:10px}
+.property-row{border:1px solid #e5e7eb;border-radius:10px;padding:10px;background:#fff;display:grid;grid-template-columns:minmax(170px,1fr) minmax(260px,1.4fr) minmax(150px,160px) minmax(72px,auto);gap:10px;align-items:center;min-width:760px}
+.property-field{display:flex;flex-direction:column;gap:6px}
+.property-field-inline{flex-direction:row;align-items:center;gap:8px}
+.property-field label{font-size:12px;font-weight:800;color:#6b7280}
+.property-field-inline label{min-width:max-content;flex-shrink:0}
+.property-field-inline input,.property-field-inline select{flex:1}
+.checkbox-field{display:flex;align-items:center;gap:7px;padding-top:0;font-size:13px;color:#374151;white-space:nowrap;align-self:center}
+.checkbox-field input{width:16px;height:16px}
+.property-actions{padding-top:0;align-self:center}
+.reference-editor{display:flex;flex-direction:column;gap:8px;position:relative}.reference-inline-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;width:100%}
+.reference-value{padding:8px 10px;border-radius:8px;background:#f3f4f6;font-size:13px;color:#374151;min-height:32px;display:flex;align-items:center;word-break:break-word}.reference-value.clickable{cursor:pointer;color:#1d4ed8;font-weight:700}.reference-value.clickable:hover{text-decoration:underline;background:#dbeafe}.reference-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}.reference-select{width:100%;min-height:280px;font-size:13px}
+.reference-results{max-height:180px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px;background:#fff}
+.hidden-file-input{display:none}
+.toast{position:fixed;right:20px;bottom:20px;background:#111827;color:#fff;border-radius:8px;padding:10px 14px;font-size:14px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s;z-index:80}
+.toast.show{opacity:1;transform:translateY(0)}
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.48);display:none;align-items:center;justify-content:center;z-index:70;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{width:min(760px,96vw);max-height:90vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(15,23,42,.25);border:1px solid #e5e7eb}
+.modal-header{padding:14px 16px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.modal-title{font-size:17px;font-weight:800;color:#111827}
+.modal-body{padding:16px;display:flex;flex-direction:column;gap:12px}
+.modal-footer{padding:12px 16px;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.form-grid{display:grid;grid-template-columns:160px 1fr;gap:10px 12px;align-items:center}
+.help-text{font-size:13px;color:#6b7280;line-height:1.55}
+.radio-row{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid #e5e7eb;border-radius:10px}
+.radio-row input{margin-top:3px}
+.badge{display:inline-flex;align-items:center;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:12px;padding:2px 8px;font-weight:700}
+
+/* Node action buttons: show only when the row is selected, never by hover alone. */
+.node-tree-cell:hover .node-actions{display:none}
+tr.selected .node-actions{display:flex}
+
+.property-field{min-width:0}
+.property-field-inline{min-width:0}
+.property-field-inline input,.property-field-inline select{min-width:0;width:100%}
+.property-actions{white-space:nowrap;justify-self:end}
+
+/* Final rule: node action buttons are controlled only by row selection state. */
+.tree-grid tr:not(.selected) .node-actions{display:none !important}
+.tree-grid tr.selected .node-actions,
+.tree-grid tr.selected .node-tree-cell:hover .node-actions{display:flex !important}
+@media(max-width:1100px){.main{grid-template-columns:1fr;grid-template-rows:minmax(360px,55vh) 8px 1fr}.left-panel{border-right:0;border-bottom:1px solid #e5e7eb}.resize-handle{width:100%;height:8px;cursor:row-resize}.resize-handle:before{width:44px;height:2px}body.resizing{cursor:row-resize}.property-filter{grid-template-columns:1fr}.property-filter label{margin-top:4px}.property-row{grid-template-columns:1fr}.checkbox-field,.property-actions{padding-top:0}.global-search-results{right:0}.form-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-  <div class="app">
-    <header class="top-bar">
-      <div class="top-title-row">
-        <div class="top-title">Tree Property Editor</div>
-        <div class="top-actions">
-          <span id="clipboardLabel" class="status-label">Node Clipboard：空</span>
-          <span id="propClipboardLabel" class="status-label">Property Clipboard：空</span>
-          <button id="previewJsonTopBtn">JSON Preview</button>
-          <button id="copyJsonTopBtn" class="secondary">Copy Export JSON</button>
-          <button id="saveTreeTopBtn" class="secondary">Save Tree JSON</button>
-          <button id="loadTreeTopBtn" class="secondary">Load Tree JSON</button>
-          <input id="loadTreeFileInput" class="hidden-file-input" type="file" accept="application/json,.json" />
-        </div>
-      </div>
-      <div class="search-toggle-row">
-        <span id="filterStatus" class="filter-status">Filter：未啟用</span>
-        <button id="toggleSearchAreaBtn" class="secondary small">收折搜尋區</button>
-      </div>
-      <div id="searchContent" class="search-content">
-        <div class="global-search">
-          <input id="globalSearchInput" type="text" placeholder="全域搜尋節點名稱或路徑，例如：Root / Machine / Axis" autocomplete="off" />
-          <button id="clearSearchBtn" class="secondary">清除搜尋</button>
-          <div id="globalSearchResults" class="search-results global-search-results" style="display:none"></div>
-        </div>
-        <div class="property-filter">
-          <label for="filterNodeNameInput">Node Name</label>
-          <input id="filterNodeNameInput" type="text" value="*" placeholder="例如：Machine、*、&lt;NONE&gt;" />
-          <label for="filterKeyInput">Property Key</label>
-          <input id="filterKeyInput" type="text" value="*" placeholder="例如：status、*、&lt;NONE&gt;" />
-          <label for="filterValueInput">Property Value</label>
-          <input id="filterValueInput" type="text" value="*" placeholder="例如：ready、*、&lt;NONE&gt;" />
-          <button id="applyPropertyFilterBtn">Filter</button>
-          <button id="clearPropertyFilterBtn" class="secondary">Clear Filter</button>
-        </div>
-      </div>
-    </header>
-
-    <main id="mainLayout" class="main">
-      <aside class="tree-panel">
-        <div class="tree-toolbar">
-          <div class="tree-title">Tree View</div>
-          <div class="tree-toolbar-actions">
-            <label class="scope-checkbox" title="勾選後，展開/收折只會作用在目前選定節點與其子節點">
-              <input id="scopeSelectedOnlyCheckbox" type="checkbox" />
-              只針對目前選定的節點
-            </label>
-            <button id="expandAllBtn" class="small secondary">全部展開</button>
-            <button id="collapseAllBtn" class="small secondary">全部收折</button>
-            <button id="addRootChildBtn" class="small">新增 Root Child</button>
-          </div>
-        </div>
-        <ul id="treeContainer" class="tree-list"></ul>
-      </aside>
-      <div id="resizeHandle" class="resize-handle" title="拖曳調整左右寬度"></div>
-      <section class="right-panel">
-        <div class="panel-card">
-          <div class="panel-header">
-            <div class="panel-title">Property Panel</div>
-            <div class="panel-actions">
-              <button id="bulkEditBtn" class="secondary">Bulk Edit</button>
-              <button id="copyPropsBtn" class="secondary">複製 Property 內容</button>
-              <button id="applyPropsBtn" class="secondary">套用 Property 到選取節點</button>
-              <button id="addPropertyBtn">新增 Property</button>
-            </div>
-          </div>
-          <div class="panel-body">
-            <div class="node-summary-toolbar">
-              <button id="toggleNodeSummaryBtn" class="secondary small">收折節點資訊</button>
-            </div>
-            <div id="selectedNodeSummary" class="selected-node-summary"></div>
-            <div id="propertyList" class="property-list"></div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <div id="modalOverlay" class="modal-overlay">
-    <div class="modal">
-      <div class="modal-header">
-        <div id="modalTitle" class="modal-title"></div>
-        <button id="modalCloseBtn" class="secondary">關閉</button>
-      </div>
-      <div id="modalBody" class="modal-body"></div>
-      <div id="modalFooter" class="modal-footer"></div>
+<div class="app">
+<header class="top-bar">
+  <div class="top-title-row">
+    <div class="top-title">Tree Grid Property Editor</div>
+    <div class="top-actions">
+      <span id="clipboardLabel" class="status-label">Node Clipboard：空</span>
+      <span id="propClipboardLabel" class="status-label">Property Clipboard：空</span>
+      <button id="saveTreeTopBtn" class="secondary">💾 Save</button>
+      <button id="loadTreeTopBtn" class="secondary">📂 Load</button>
+      <input id="loadTreeFileInput" class="hidden-file-input" type="file" accept="application/json,.json" />
+      <datalist id="propertyKeyDatalist"></datalist>
     </div>
   </div>
+  <div class="search-toggle-row">
+    <span id="filterStatus" class="filter-status">Filter：未啟用</span>
+    <button id="toggleSearchAreaBtn" class="secondary small">收折搜尋區</button>
+  </div>
+  <div id="searchContent" class="search-content">
+    <div class="global-search">
+      <input id="globalSearchInput" type="text" placeholder="全域搜尋節點名稱或路徑，例如：Root / Machine / Axis" autocomplete="off" />
+      <button id="clearSearchBtn" class="secondary">清除搜尋</button>
+      <div id="globalSearchResults" class="search-results global-search-results" style="display:none"></div>
+    </div>
+    <div class="property-filter">
+      <label for="filterNodeNameInput">Node Name</label>
+      <input id="filterNodeNameInput" type="text" value="*" placeholder="例如：Machine、*、&lt;NONE&gt;" />
+      <label for="filterKeyInput">Property Key</label>
+      <input id="filterKeyInput" type="text" value="*" placeholder="例如：status、*、&lt;NONE&gt;" />
+      <label for="filterValueInput">Property Value</label>
+      <input id="filterValueInput" type="text" value="*" placeholder="例如：ready、*、&lt;NONE&gt;" />
+      <button id="applyPropertyFilterBtn">Filter</button>
+      <button id="clearPropertyFilterBtn" class="secondary">Clear Filter</button>
+    </div>
+  </div>
+</header>
 
-  <div id="toast" class="toast"></div>
+<main id="mainLayout" class="main">
+  <section class="left-panel">
+    <div class="tree-toolbar">
+      <div class="tree-title">Tree Grid</div>
+      <div class="tree-toolbar-actions">
+        <label class="scope-checkbox" title="勾選後，展開/收折只會作用在目前選定節點與其子節點">
+          <input id="scopeSelectedOnlyCheckbox" type="checkbox" />
+          只針對目前選定的節點
+        </label>
+        <button id="expandAllBtn" class="icon-square-btn icon-expand" title="全部展開" aria-label="全部展開">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5H5v4"></path>
+            <path d="M5 5l6 6"></path>
+            <path d="M15 19h4v-4"></path>
+            <path d="M19 19l-6-6"></path>
+          </svg>
+        </button>
+        <button id="collapseAllBtn" class="icon-square-btn icon-collapse" title="全部收折" aria-label="全部收折">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 11h6V5"></path>
+            <path d="M11 11L5 5"></path>
+            <path d="M19 13h-6v6"></path>
+            <path d="M13 13l6 6"></path>
+          </svg>
+        </button>
+        <button id="addRootChildBtn" class="small">新增 Root Child</button>
+        <button id="addColumnBtn" class="small secondary">新增欄位</button>
+        <button id="exportExcelBtn" class="small secondary">📊 匯出 Excel</button>
+      </div>
+    </div>
+    <div id="gridWrap" class="grid-wrap"></div>
+    <div class="drop-hint">拖曳節點列：上半部＝插入前方，中間＝變成 child，下半部＝插入後方。拖曳欄位標頭可調整左右順序，拖曳標頭邊界可改欄寬。</div>
+  </section>
+  <div id="resizeHandle" class="resize-handle"></div>
+  <section class="right-panel">
+    <div class="panel-card">
+      <div class="panel-header">
+        <div class="panel-title">Property Panel</div>
+        <div class="panel-actions">
+          <button id="addPropertyBtn">新增屬性</button>
+          <button id="bulkEditBtn" class="secondary">Bulk Edit</button>
+          <button id="copyPropsBtn" class="secondary">複製所有屬性</button>
+          <button id="applyPropsBtn" class="secondary">套用所有屬性</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="node-summary-toolbar">
+          <button id="toggleNodeSummaryBtn" class="secondary small">收折節點資訊</button>
+        </div>
+        <div id="selectedNodeSummary" class="selected-node-summary"></div>
+        <div id="propertyList" class="property-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
 
-  <script>
-    let idCounter=100;
-    function createId(prefix){idCounter+=1;return prefix+"-"+idCounter;}
+<div id="modalOverlay" class="modal-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div id="modalTitle" class="modal-title"></div>
+      <button id="modalCloseBtn" class="secondary">關閉</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+    <div id="modalFooter" class="modal-footer"></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
 
-    let treeData={id:"node-1",name:"Root",expanded:true,properties:[],children:[{id:"node-2",name:"Machine A",expanded:true,properties:[{id:"prop-1",key:"category",value:"automation",valueType:"text",exportAsChild:false},{id:"prop-2",key:"status",value:"draft",valueType:"text",exportAsChild:false}],children:[{id:"node-3",name:"Axis X",expanded:true,properties:[{id:"prop-3",key:"unit",value:"mm",valueType:"text",exportAsChild:true},{id:"prop-4",key:"status",value:"ready",valueType:"text",exportAsChild:false}],children:[]},{id:"node-4",name:"Sensor 1",expanded:true,properties:[{id:"prop-5",key:"linkedAxis",value:{nodeId:"node-3",nodeName:"Axis X",nodePath:"Root / Machine A / Axis X"},valueType:"nodeReference",exportAsChild:false},{id:"prop-6",key:"status",value:"ready",valueType:"text",exportAsChild:false}],children:[]}]},{id:"node-5",name:"Machine B",expanded:true,properties:[{id:"prop-7",key:"category",value:"automation",valueType:"text",exportAsChild:false},{id:"prop-8",key:"status",value:"draft",valueType:"text",exportAsChild:false}],children:[]}]};
+<script>
+let idCounter=100;
+function createId(prefix){idCounter+=1;return prefix+"-"+idCounter;}
 
-    let selectedNodeId="node-1";
-    let selectedNodeIds=new Set(["node-1"]);
-    let editingNodeId=null;
-    let referenceSearchKeywords={};
-    let nodeClipboard=null;
-    let propertyClipboard=null;
-    let draggedNodeId=null;
-    let bulkState=null;
-    let propertyFilterState=null;
-    let nodeSummaryCollapsed=false;
+let nodeNameColumnWidth=320;
 
-    const mainLayout=document.getElementById("mainLayout");
-    const resizeHandle=document.getElementById("resizeHandle");
-    const treeContainer=document.getElementById("treeContainer");
-    const propertyList=document.getElementById("propertyList");
-    const selectedNodeSummary=document.getElementById("selectedNodeSummary");
-    const toggleNodeSummaryBtn=document.getElementById("toggleNodeSummaryBtn");
-    const globalSearchInput=document.getElementById("globalSearchInput");
-    const globalSearchResults=document.getElementById("globalSearchResults");
-    const toast=document.getElementById("toast");
-    const clipboardLabel=document.getElementById("clipboardLabel");
-    const propClipboardLabel=document.getElementById("propClipboardLabel");
-    
-    const loadTreeFileInput=document.getElementById("loadTreeFileInput");
-    const searchContent=document.getElementById("searchContent");
-    const toggleSearchAreaBtn=document.getElementById("toggleSearchAreaBtn");
-    const filterNodeNameInput=document.getElementById("filterNodeNameInput");
-    const filterKeyInput=document.getElementById("filterKeyInput");
-    const filterValueInput=document.getElementById("filterValueInput");
-    const filterStatus=document.getElementById("filterStatus");
-    const modalOverlay=document.getElementById("modalOverlay");
-    const modalTitle=document.getElementById("modalTitle");
-    const modalBody=document.getElementById("modalBody");
-    const modalFooter=document.getElementById("modalFooter");
+let tableColumns=[
+  {id:"col-1",title:"Status",width:130},
+  {id:"col-2",title:"Owner",width:130},
+  {id:"col-3",title:"Note",width:220}
+];
 
-    document.getElementById("addRootChildBtn").onclick=()=>addChildNode("node-1");
-    document.getElementById("expandAllBtn").onclick=()=>setExpandCollapseAll(true);
-    document.getElementById("collapseAllBtn").onclick=()=>setExpandCollapseAll(false);
-    document.getElementById("addPropertyBtn").onclick=addPropertyToSelectedNode;
-    toggleNodeSummaryBtn.onclick=()=>toggleNodeSummary();
-    document.getElementById("previewJsonTopBtn").onclick=openJsonPreviewTab;
-    document.getElementById("copyJsonTopBtn").onclick=copyExportJsonToClipboard;
-    document.getElementById("saveTreeTopBtn").onclick=saveTreeJsonToFile;
-    document.getElementById("loadTreeTopBtn").onclick=()=>loadTreeFileInput.click();
-    loadTreeFileInput.onchange=handleLoadTreeFile;
-    document.getElementById("bulkEditBtn").onclick=openBulkEditModal;
-    document.getElementById("copyPropsBtn").onclick=copySelectedPropertyList;
-    document.getElementById("applyPropsBtn").onclick=openApplyPropertyModal;
-    document.getElementById("modalCloseBtn").onclick=closeModal;
-    modalOverlay.addEventListener("mousedown",e=>{if(e.target===modalOverlay)closeModal();});
-    document.getElementById("clearSearchBtn").onclick=()=>{globalSearchInput.value="";globalSearchResults.style.display="none";globalSearchResults.innerHTML="";};
-    toggleSearchAreaBtn.onclick=()=>toggleSearchArea();
-    document.getElementById("applyPropertyFilterBtn").onclick=applyPropertyFilter;
-    document.getElementById("clearPropertyFilterBtn").onclick=clearPropertyFilter;
-    globalSearchInput.oninput=()=>renderGlobalSearchResults(globalSearchInput.value);
-    filterNodeNameInput.addEventListener("keydown",e=>{if(e.key==="Enter")applyPropertyFilter();});
-    filterKeyInput.addEventListener("keydown",e=>{if(e.key==="Enter")applyPropertyFilter();});
-    filterValueInput.addEventListener("keydown",e=>{if(e.key==="Enter")applyPropertyFilter();});
-    document.addEventListener("click",e=>{if(!e.target.closest(".global-search"))globalSearchResults.style.display="none";});
-    document.addEventListener("keydown",e=>{const tag=e.target.tagName.toLowerCase();const editing=["input","select","textarea"].includes(tag)||e.target.isContentEditable;if(editing)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="c"){e.preventDefault();copyNodeToClipboard(selectedNodeId);}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="v"){e.preventDefault();pasteClipboardAsChild(selectedNodeId);}});
+let treeData={
+  id:"node-1",name:"Root",expanded:true,tableCells:{"col-1":"","col-2":"","col-3":"Root row"},properties:[],children:[
+    {id:"node-2",name:"Machine A",expanded:true,tableCells:{"col-1":"draft","col-2":"PM","col-3":"Main machine"},properties:[
+      {id:"prop-1",key:"category",value:"automation",valueType:"text",exportAsChild:false},
+      {id:"prop-2",key:"status",value:"draft",valueType:"text",exportAsChild:false}
+    ],children:[
+      {id:"node-3",name:"Axis X",expanded:true,tableCells:{"col-1":"ready","col-2":"ME","col-3":"Linear axis"},properties:[
+        {id:"prop-3",key:"unit",value:"mm",valueType:"text",exportAsChild:true},
+        {id:"prop-4",key:"status",value:"ready",valueType:"text",exportAsChild:false}
+      ],children:[]},
+      {id:"node-4",name:"Sensor 1",expanded:true,tableCells:{"col-1":"ready","col-2":"EE","col-3":"Reference to Axis X"},properties:[
+        {id:"prop-5",key:"linkedAxis",value:{nodeId:"node-3",nodeName:"Axis X",nodePath:"Root / Machine A / Axis X"},valueType:"nodeReference",exportAsChild:false},
+        {id:"prop-6",key:"status",value:"ready",valueType:"text",exportAsChild:false}
+      ],children:[]}
+    ]},
+    {id:"node-5",name:"Machine B",expanded:true,tableCells:{"col-1":"draft","col-2":"PM","col-3":""},properties:[
+      {id:"prop-7",key:"category",value:"automation",valueType:"text",exportAsChild:false},
+      {id:"prop-8",key:"status",value:"draft",valueType:"text",exportAsChild:false}
+    ],children:[]}
+  ]
+};
 
-    initResizableLayout();syncIdCounterWithTree();renderAll();
+let selectedNodeId="node-1";
+let selectedNodeIds=new Set(["node-1"]);
+let editingNodeId=null;
+let editingColumnId=null;
+let referenceSearchKeywords={};
+let nodeClipboard=null;
+let propertyClipboard=null;
+let draggedNodeId=null;
+let draggedColumnId=null;
+let bulkState=null;
+let propertyFilterState=null;
+let referencePickerState=null;
+let nodeSummaryCollapsed=true;
+let resizingColumn=null;
 
-    function initResizableLayout(){let dragging=false;resizeHandle.addEventListener("mousedown",e=>{dragging=true;resizeHandle.classList.add("active");document.body.classList.add("resizing");e.preventDefault();});document.addEventListener("mousemove",e=>{if(!dragging)return;const rect=mainLayout.getBoundingClientRect();const narrow=window.matchMedia("(max-width:960px)").matches;if(narrow){let top=e.clientY-rect.top;top=Math.max(220,Math.min(top,rect.height-260));mainLayout.style.gridTemplateRows=top+"px 8px 1fr";}else{let left=e.clientX-rect.left;left=Math.max(260,Math.min(left,rect.width-420));mainLayout.style.setProperty("--left-panel-width",left+"px");}});document.addEventListener("mouseup",()=>{if(!dragging)return;dragging=false;resizeHandle.classList.remove("active");document.body.classList.remove("resizing");});}
-    function deepClone(v){return JSON.parse(JSON.stringify(v));}
-    function findNodeById(node,id,parent,path){const current=path.concat(node.name);if(node.id===id)return{node,parent:parent||null,path:current};for(const child of node.children){const r=findNodeById(child,id,node,current);if(r)return r;}return null;}
-    function getSelectedNodeInfo(){return findNodeById(treeData,selectedNodeId,null,[]);}
-    function getSelectedNodes(){return Array.from(selectedNodeIds).map(id=>findNodeById(treeData,id,null,[])).filter(Boolean).map(x=>x.node);}
-    function getAllNodes(node,path,result){const current=path.concat(node.name);result.push({node,pathArray:current,path:current.join(" / ")});for(const child of node.children)getAllNodes(child,current,result);return result;}
-    function getNodePath(id){const info=findNodeById(treeData,id,null,[]);return info?info.path.join(" / "):"";}
-    function selectSingleNode(id){selectedNodeId=id;selectedNodeIds=new Set([id]);renderAll();}
-    function toggleMultiSelectNode(id){selectedNodeId=id;if(selectedNodeIds.has(id)&&selectedNodeIds.size>1)selectedNodeIds.delete(id);else selectedNodeIds.add(id);renderAll();}
-    function handleNodeClick(e,id){if(e.ctrlKey||e.metaKey)toggleMultiSelectNode(id);else selectSingleNode(id);}
-    function ensureValidSelection(){const allIds=getAllNodes(treeData,[],[]).map(x=>x.node.id);selectedNodeIds=new Set(Array.from(selectedNodeIds).filter(id=>allIds.includes(id)));if(!allIds.includes(selectedNodeId))selectedNodeId=treeData.id;if(selectedNodeIds.size===0)selectedNodeIds.add(selectedNodeId);}
-    function toggleNodeExpanded(id){const info=findNodeById(treeData,id,null,[]);if(!info)return;info.node.expanded=!info.node.expanded;renderAll();}
-    function setNodeExpandedRecursive(node,expanded){node.expanded=expanded;for(const child of node.children||[])setNodeExpandedRecursive(child,expanded);}
-    function setExpandCollapseAll(expanded){const selectedOnly=document.getElementById("scopeSelectedOnlyCheckbox").checked;if(selectedOnly){const nodes=getSelectedNodes();if(nodes.length===0){showToast("目前沒有選定節點");return;}for(const node of nodes)setNodeExpandedRecursive(node,expanded);showToast(expanded?"已展開選定節點底下全部節點":"已收折選定節點底下全部節點");}else{setNodeExpandedRecursive(treeData,expanded);showToast(expanded?"已展開全部節點":"已收折全部節點");}renderAll();}
-    function addChildNode(parentId){const info=findNodeById(treeData,parentId,null,[]);if(!info)return;const n={id:createId("node"),name:"New Node",expanded:true,properties:[],children:[]};info.node.children.push(n);info.node.expanded=true;selectedNodeId=n.id;selectedNodeIds=new Set([n.id]);renderAll();}
-    function renameNode(id){startInlineRename(id);}
-    function startInlineRename(id){const info=findNodeById(treeData,id,null,[]);if(!info)return;editingNodeId=id;selectedNodeId=id;if(!selectedNodeIds.has(id))selectedNodeIds=new Set([id]);renderAll();setTimeout(()=>{const input=document.querySelector('[data-node-rename-input-id="'+id+'"]');if(input){input.focus();input.select();}},0);}
-    function finishInlineRename(id,newName){if(editingNodeId!==id)return;const info=findNodeById(treeData,id,null,[]);if(!info)return;const trimmed=String(newName||"").trim();if(!trimmed){showToast("節點名稱不可為空");cancelInlineRename();return;}info.node.name=trimmed;editingNodeId=null;refreshAllNodeReferences();renderAll();}
-    function cancelInlineRename(){editingNodeId=null;renderAll();}
-    function deleteNode(id){if(id===treeData.id){showToast("Root 節點不可刪除");return;}const info=findNodeById(treeData,id,null,[]);if(!info||!info.parent)return;if(!confirm("確定要刪除節點「"+info.node.name+"」以及其所有子節點嗎？"))return;info.parent.children=info.parent.children.filter(c=>c.id!==id);if(selectedNodeId===id||isDescendantId(info.node,selectedNodeId))selectedNodeId=info.parent.id;selectedNodeIds=new Set(Array.from(selectedNodeIds).filter(x=>x!==id&&!isDescendantId(info.node,x)));selectedNodeIds.add(selectedNodeId);removeInvalidNodeReferences();renderAll();}
-    function isDescendantId(node,id){return node.children.some(c=>c.id===id||isDescendantId(c,id));}
+const mainLayout=document.getElementById("mainLayout");
+const resizeHandle=document.getElementById("resizeHandle");
+const gridWrap=document.getElementById("gridWrap");
+const selectedNodeSummary=document.getElementById("selectedNodeSummary");
+const toggleNodeSummaryBtn=document.getElementById("toggleNodeSummaryBtn");
+const propertyList=document.getElementById("propertyList");
+const propertyKeyDatalist=document.getElementById("propertyKeyDatalist");
+const globalSearchInput=document.getElementById("globalSearchInput");
+const globalSearchResults=document.getElementById("globalSearchResults");
+const toast=document.getElementById("toast");
+const clipboardLabel=document.getElementById("clipboardLabel");
+const propClipboardLabel=document.getElementById("propClipboardLabel");
+const loadTreeFileInput=document.getElementById("loadTreeFileInput");
+const searchContent=document.getElementById("searchContent");
+const toggleSearchAreaBtn=document.getElementById("toggleSearchAreaBtn");
+const filterNodeNameInput=document.getElementById("filterNodeNameInput");
+const filterKeyInput=document.getElementById("filterKeyInput");
+const filterValueInput=document.getElementById("filterValueInput");
+const filterStatus=document.getElementById("filterStatus");
+const modalOverlay=document.getElementById("modalOverlay");
+const modalTitle=document.getElementById("modalTitle");
+const modalBody=document.getElementById("modalBody");
+const modalFooter=document.getElementById("modalFooter");
 
-    function moveNodeAsChild(dragId,targetId){if(!dragId||dragId===treeData.id){showToast("Root 節點不可拖曳");return false;}if(dragId===targetId){showToast("不能拖曳到自己底下");return false;}const dragInfo=findNodeById(treeData,dragId,null,[]);const targetInfo=findNodeById(treeData,targetId,null,[]);if(!dragInfo||!targetInfo||!dragInfo.parent)return false;if(isDescendantId(dragInfo.node,targetId)){showToast("不能把父節點拖到自己的子節點底下");return false;}dragInfo.parent.children=dragInfo.parent.children.filter(c=>c.id!==dragId);targetInfo.node.children.push(dragInfo.node);targetInfo.node.expanded=true;selectedNodeId=dragId;selectedNodeIds=new Set([dragId]);refreshAllNodeReferences();renderAll();showToast("已將節點移動到「"+targetInfo.node.name+"」底下");return true;}
-    function getDropMode(row,e){const rect=row.getBoundingClientRect();const y=e.clientY-rect.top;if(y<rect.height*0.28)return"before";if(y>rect.height*0.72)return"after";return"child";}
-    function clearDragIndicators(row){row.classList.remove("drag-over","drag-before","drag-after");}
-    function updateDragIndicator(row,e){clearDragIndicators(row);const mode=getDropMode(row,e);if(mode==="before")row.classList.add("drag-before");else if(mode==="after")row.classList.add("drag-after");else row.classList.add("drag-over");}
-    function moveNodeByDrop(dragId,targetId,mode){if(mode==="child")return moveNodeAsChild(dragId,targetId);return moveNodeBeforeAfter(dragId,targetId,mode);}
-    function moveNodeBeforeAfter(dragId,targetId,mode){if(!dragId||dragId===treeData.id){showToast("Root 節點不可拖曳");return false;}if(dragId===targetId)return false;const dragInfo=findNodeById(treeData,dragId,null,[]);const targetInfo=findNodeById(treeData,targetId,null,[]);if(!dragInfo||!targetInfo||!dragInfo.parent)return false;if(!targetInfo.parent){showToast("Root 節點不能被插入前後，請拖到 Root 中間變成 child");return false;}if(isDescendantId(dragInfo.node,targetId)){showToast("不能把父節點移到自己的子節點位置");return false;}const movingNode=dragInfo.node;dragInfo.parent.children=dragInfo.parent.children.filter(c=>c.id!==dragId);const targetParentInfo=findNodeById(treeData,targetInfo.parent.id,null,[]);if(!targetParentInfo)return false;let index=targetParentInfo.node.children.findIndex(c=>c.id===targetId);if(index<0)return false;if(mode==="after")index+=1;targetParentInfo.node.children.splice(index,0,movingNode);selectedNodeId=dragId;selectedNodeIds=new Set([dragId]);refreshAllNodeReferences();renderAll();showToast("已調整節點順序");return true;}
+document.getElementById("addRootChildBtn").onclick=()=>addChildNode("node-1");
+document.getElementById("addPropertyBtn").onclick=addPropertyToSelectedNode;
+toggleNodeSummaryBtn.onclick=()=>toggleNodeSummary();
+document.getElementById("expandAllBtn").onclick=()=>setExpandCollapseAll(true);
+document.getElementById("collapseAllBtn").onclick=()=>setExpandCollapseAll(false);
+document.getElementById("addColumnBtn").onclick=addTableColumn;
+document.getElementById("exportExcelBtn").onclick=exportTreeGridToExcel;
+document.getElementById("saveTreeTopBtn").onclick=saveTreeJsonToFile;
+document.getElementById("loadTreeTopBtn").onclick=()=>loadTreeFileInput.click();
+loadTreeFileInput.onchange=handleLoadTreeFile;
+document.getElementById("bulkEditBtn").onclick=openBulkEditModal;
+document.getElementById("copyPropsBtn").onclick=copySelectedPropertyList;
+document.getElementById("applyPropsBtn").onclick=openApplyPropertyModal;
+document.getElementById("modalCloseBtn").onclick=closeModal;
+modalOverlay.addEventListener("mousedown",e=>{if(e.target===modalOverlay)closeModal();});
+document.getElementById("clearSearchBtn").onclick=()=>{globalSearchInput.value="";globalSearchResults.style.display="none";globalSearchResults.innerHTML="";};
+globalSearchInput.oninput=()=>renderGlobalSearchResults(globalSearchInput.value);
+toggleSearchAreaBtn.onclick=()=>toggleSearchArea();
+document.getElementById("applyPropertyFilterBtn").onclick=applyPropertyFilter;
+document.getElementById("clearPropertyFilterBtn").onclick=clearPropertyFilter;
+[filterNodeNameInput,filterKeyInput,filterValueInput].forEach(inp=>inp.addEventListener("keydown",e=>{if(e.key==="Enter")applyPropertyFilter();}));
+document.addEventListener("click",e=>{if(!e.target.closest(".global-search"))globalSearchResults.style.display="none";});
+document.addEventListener("keydown",e=>{
+  const tag=e.target.tagName.toLowerCase();
+  const editing=["input","select","textarea"].includes(tag)||e.target.isContentEditable;
+  if(editing)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="c"){e.preventDefault();copyNodeToClipboard(selectedNodeId);}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="v"){e.preventDefault();pasteClipboardAsChild(selectedNodeId);}
+});
+initResizableLayout();
+window.addEventListener("resize",()=>{fitNodeNameColumnToGrid();renderAll();});
+syncIdCounterWithTree();
+renderAll();
 
-    function copyNodeToClipboard(id){const info=findNodeById(treeData,id,null,[]);if(!info)return;nodeClipboard={copiedAt:new Date().toISOString(),sourceNodeId:info.node.id,sourceNodeName:info.node.name,sourceNodePath:info.path.join(" / "),node:deepClone(info.node)};updateClipboardUi();showToast("已複製節點：「"+info.node.name+"」");}
-    function pasteClipboardAsChild(parentId){if(!nodeClipboard||!nodeClipboard.node){showToast("Node Clipboard 是空的，請先複製節點");return;}const target=findNodeById(treeData,parentId,null,[]);if(!target)return;const map={};const pasted=cloneNodeForPaste(nodeClipboard.node,map,true);target.node.children.push(pasted);target.node.expanded=true;selectedNodeId=pasted.id;selectedNodeIds=new Set([pasted.id]);remapInternalReferences(pasted,map);refreshAllNodeReferences();renderAll();showToast("已貼上為「"+target.node.name+"」的 child node");setTimeout(()=>{const row=document.querySelector('[data-node-row-id="'+pasted.id+'"]');if(row)row.scrollIntoView({behavior:"smooth",block:"center"});},0);}
-    function cloneNodeForPaste(src,map,isRoot){const newId=createId("node");map[src.id]=newId;return{id:newId,name:isRoot?src.name+" Copy":src.name,expanded:true,properties:(src.properties||[]).map(p=>clonePropertyForApply(p)),children:(src.children||[]).map(c=>cloneNodeForPaste(c,map,false))};}
-    function clonePropertyForApply(p){const cp=deepClone(p);cp.id=createId("prop");return cp;}
-    function clonePropertyListForApply(list){return list.map(p=>clonePropertyForApply(p));}
-    function remapInternalReferences(node,map){for(const p of node.properties||[]){if(p.valueType==="nodeReference"&&p.value&&p.value.nodeId&&map[p.value.nodeId])p.value.nodeId=map[p.value.nodeId];}for(const c of node.children||[])remapInternalReferences(c,map);}
+function initResizableLayout(){
+  let dragging=false;
+  resizeHandle.addEventListener("mousedown",e=>{dragging=true;resizeHandle.classList.add("active");document.body.classList.add("resizing");e.preventDefault();});
+  document.addEventListener("mousemove",e=>{
+    if(resizingColumn){resizeActiveColumn(e);return;}
+    if(!dragging)return;
+    const rect=mainLayout.getBoundingClientRect();
+    const narrow=window.matchMedia("(max-width:1100px)").matches;
+    if(narrow){
+      let top=e.clientY-rect.top;top=Math.max(300,Math.min(top,rect.height-260));mainLayout.style.gridTemplateRows=top+"px 8px 1fr";
+    }else{
+      let left=e.clientX-rect.left;left=Math.max(360,Math.min(left,rect.width-260));mainLayout.style.setProperty("--left-panel-width",left+"px");setTimeout(()=>{fitNodeNameColumnToGrid();renderHeaderWidthsOnly();},0);
+    }
+  });
+  document.addEventListener("mouseup",()=>{dragging=false;resizeHandle.classList.remove("active");document.body.classList.remove("resizing");finishColumnResize();});
+}
+function deepClone(v){return JSON.parse(JSON.stringify(v));}
+function findNodeById(node,id,parent,path){
+  const current=path.concat(node.name);
+  if(node.id===id)return{node,parent:parent||null,path:current};
+  for(const child of node.children){const r=findNodeById(child,id,node,current);if(r)return r;}
+  return null;
+}
+function getSelectedNodeInfo(){return findNodeById(treeData,selectedNodeId,null,[]);}
+function getSelectedNodes(){return Array.from(selectedNodeIds).map(id=>findNodeById(treeData,id,null,[])).filter(Boolean).map(x=>x.node);}
+function getAllNodes(node,path,result){const current=path.concat(node.name);result.push({node,pathArray:current,path:current.join(" / ")});for(const child of node.children)getAllNodes(child,current,result);return result;}
+function getNodePath(id){const info=findNodeById(treeData,id,null,[]);return info?info.path.join(" / "):"";}
+function ensureNodeShape(node){if(!node.tableCells)node.tableCells={};if(!node.properties)node.properties=[];if(!node.children)node.children=[];for(const child of node.children)ensureNodeShape(child);}
+function selectSingleNode(id){selectedNodeId=id;selectedNodeIds=new Set([id]);renderAll();}
+function toggleMultiSelectNode(id){selectedNodeId=id;if(selectedNodeIds.has(id)&&selectedNodeIds.size>1)selectedNodeIds.delete(id);else selectedNodeIds.add(id);renderAll();}
+function handleNodeClick(e,id){if(e.ctrlKey||e.metaKey)toggleMultiSelectNode(id);else selectSingleNode(id);}
+function selectNodeFromGridCell(id){
+  selectedNodeId=id;
+  selectedNodeIds=new Set([id]);
+  updateGridSelectionVisuals();
+  renderPropertyPanel();
+  updateClipboardUi();
+}
+function updateGridSelectionVisuals(){
+  document.querySelectorAll("[data-node-row-id]").forEach(row=>{
+    const id=row.getAttribute("data-node-row-id");
+    row.classList.toggle("selected",id===selectedNodeId);
+    row.classList.toggle("multi-selected",selectedNodeIds.has(id)&&id!==selectedNodeId);
+  });
+}
+function ensureValidSelection(){const allIds=getAllNodes(treeData,[],[]).map(x=>x.node.id);selectedNodeIds=new Set(Array.from(selectedNodeIds).filter(id=>allIds.includes(id)));if(!allIds.includes(selectedNodeId))selectedNodeId=treeData.id;if(selectedNodeIds.size===0)selectedNodeIds.add(selectedNodeId);}
+function toggleNodeExpanded(id){const info=findNodeById(treeData,id,null,[]);if(!info)return;info.node.expanded=!info.node.expanded;renderAll();}
+function setNodeExpandedRecursive(node,expanded){node.expanded=expanded;for(const child of node.children||[])setNodeExpandedRecursive(child,expanded);}
+function setExpandCollapseAll(expanded){const selectedOnly=document.getElementById("scopeSelectedOnlyCheckbox").checked;if(selectedOnly){const nodes=getSelectedNodes();if(nodes.length===0){showToast("目前沒有選定節點");return;}for(const node of nodes)setNodeExpandedRecursive(node,expanded);showToast(expanded?"已展開選定節點底下全部節點":"已收折選定節點底下全部節點");}else{setNodeExpandedRecursive(treeData,expanded);showToast(expanded?"已展開全部節點":"已收折全部節點");}renderAll();}
+function addChildNode(parentId){const info=findNodeById(treeData,parentId,null,[]);if(!info)return;const n={id:createId("node"),name:"New Node",expanded:true,tableCells:{},properties:[],children:[]};info.node.children.push(n);info.node.expanded=true;selectedNodeId=n.id;selectedNodeIds=new Set([n.id]);renderAll();}
+function startInlineRename(id){const info=findNodeById(treeData,id,null,[]);if(!info)return;editingNodeId=id;selectedNodeId=id;if(!selectedNodeIds.has(id))selectedNodeIds=new Set([id]);renderAll();setTimeout(()=>{const input=document.querySelector('[data-node-rename-input-id="'+id+'"]');if(input){input.focus();input.select();}},0);}
+function finishInlineRename(id,newName){if(editingNodeId!==id)return;const info=findNodeById(treeData,id,null,[]);if(!info)return;const trimmed=String(newName||"").trim();if(!trimmed){showToast("節點名稱不可為空");cancelInlineRename();return;}info.node.name=trimmed;editingNodeId=null;refreshAllNodeReferences();renderAll();}
+function cancelInlineRename(){editingNodeId=null;renderAll();}
+function deleteNode(id){if(id===treeData.id){showToast("Root 節點不可刪除");return;}const info=findNodeById(treeData,id,null,[]);if(!info||!info.parent)return;if(!confirm("確定要刪除節點「"+info.node.name+"」以及其所有子節點嗎？"))return;info.parent.children=info.parent.children.filter(c=>c.id!==id);if(selectedNodeId===id||isDescendantId(info.node,selectedNodeId))selectedNodeId=info.parent.id;selectedNodeIds=new Set(Array.from(selectedNodeIds).filter(x=>x!==id&&!isDescendantId(info.node,x)));selectedNodeIds.add(selectedNodeId);removeInvalidNodeReferences();renderAll();}
+function isDescendantId(node,id){return node.children.some(c=>c.id===id||isDescendantId(c,id));}
 
-    function addPropertyToSelectedNode(){const info=getSelectedNodeInfo();if(!info)return;info.node.properties.push({id:createId("prop"),key:"",value:"",valueType:"text",exportAsChild:false});renderAll();}
-    function deleteProperty(id){const info=getSelectedNodeInfo();if(!info)return;info.node.properties=info.node.properties.filter(p=>p.id!==id);delete referenceSearchKeywords[id];renderAll();}
-    function updateProperty(id,field,value){const info=getSelectedNodeInfo();if(!info)return;const p=info.node.properties.find(x=>x.id===id);if(!p)return;if(field==="valueType"){p.valueType=value;p.value=value==="text"?"":null;if(value==="nodeReference")referenceSearchKeywords[id]="";renderAll();return;}if(field==="exportAsChild"){p.exportAsChild=value;return;}p[field]=value;}
-    function updateReferenceSearchKeyword(id,keyword){referenceSearchKeywords[id]=keyword;renderPropertyPanel();}
-    function selectReferenceNode(propId,nodeId){const info=getSelectedNodeInfo();if(!info)return;const p=info.node.properties.find(x=>x.id===propId);const target=findNodeById(treeData,nodeId,null,[]);if(!p||!target)return;p.value={nodeId:target.node.id,nodeName:target.node.name,nodePath:target.path.join(" / ")};referenceSearchKeywords[propId]="";renderAll();}
-    function refreshAllNodeReferences(){const all=getAllNodes(treeData,[],[]);function walk(node){for(const p of node.properties){if(p.valueType==="nodeReference"&&p.value&&p.value.nodeId){const t=all.find(x=>x.node.id===p.value.nodeId);if(t)p.value={nodeId:t.node.id,nodeName:t.node.name,nodePath:t.path};}}for(const c of node.children)walk(c);}walk(treeData);}
-    function removeInvalidNodeReferences(){const ids=getAllNodes(treeData,[],[]).map(x=>x.node.id);function walk(node){for(const p of node.properties){if(p.valueType==="nodeReference"&&p.value&&p.value.nodeId&&!ids.includes(p.value.nodeId))p.value=null;}for(const c of node.children)walk(c);}walk(treeData);}
-    function expandAncestors(id){const info=findNodeById(treeData,id,null,[]);if(!info)return;expandByPath(treeData,info.path,0);}
-    function expandByPath(node,path,index){if(!node||node.name!==path[index])return false;if(index<path.length-1){node.expanded=true;for(const c of node.children)if(expandByPath(c,path,index+1))return true;}return index===path.length-1;}
-    function focusNodeFromSearch(id){expandAncestors(id);selectedNodeId=id;selectedNodeIds=new Set([id]);globalSearchResults.style.display="none";renderAll();setTimeout(()=>{const row=document.querySelector('[data-node-row-id="'+id+'"]');if(row)row.scrollIntoView({behavior:"smooth",block:"center"});},0);}
+function getDropMode(row,e){const rect=row.getBoundingClientRect();const y=e.clientY-rect.top;if(y<rect.height*.28)return"before";if(y>rect.height*.72)return"after";return"child";}
+function clearDragIndicators(row){row.classList.remove("drag-over","drag-before","drag-after");}
+function updateDragIndicator(row,e){clearDragIndicators(row);const mode=getDropMode(row,e);if(mode==="before")row.classList.add("drag-before");else if(mode==="after")row.classList.add("drag-after");else row.classList.add("drag-over");}
+function moveNodeByDrop(dragId,targetId,mode){if(mode==="child")return moveNodeAsChild(dragId,targetId);return moveNodeBeforeAfter(dragId,targetId,mode);}
+function moveNodeAsChild(dragId,targetId){
+  if(!dragId||dragId===treeData.id){showToast("Root 節點不可拖曳");return false;}
+  if(dragId===targetId){showToast("不能拖曳到自己底下");return false;}
+  const dragInfo=findNodeById(treeData,dragId,null,[]);const targetInfo=findNodeById(treeData,targetId,null,[]);
+  if(!dragInfo||!targetInfo||!dragInfo.parent)return false;
+  if(isDescendantId(dragInfo.node,targetId)){showToast("不能把父節點拖到自己的子節點底下");return false;}
+  dragInfo.parent.children=dragInfo.parent.children.filter(c=>c.id!==dragId);
+  targetInfo.node.children.push(dragInfo.node);targetInfo.node.expanded=true;
+  selectedNodeId=dragId;selectedNodeIds=new Set([dragId]);refreshAllNodeReferences();renderAll();showToast("已將節點移動到「"+targetInfo.node.name+"」底下");return true;
+}
+function moveNodeBeforeAfter(dragId,targetId,mode){
+  if(!dragId||dragId===treeData.id){showToast("Root 節點不可拖曳");return false;}
+  if(dragId===targetId)return false;
+  const dragInfo=findNodeById(treeData,dragId,null,[]);const targetInfo=findNodeById(treeData,targetId,null,[]);
+  if(!dragInfo||!targetInfo||!dragInfo.parent)return false;
+  if(!targetInfo.parent){showToast("Root 節點不能被插入前後，請拖到 Root 中間變成 child");return false;}
+  if(isDescendantId(dragInfo.node,targetId)){showToast("不能把父節點移到自己的子節點位置");return false;}
+  const movingNode=dragInfo.node;dragInfo.parent.children=dragInfo.parent.children.filter(c=>c.id!==dragId);
+  const targetParentInfo=findNodeById(treeData,targetInfo.parent.id,null,[]);
+  let index=targetParentInfo.node.children.findIndex(c=>c.id===targetId);
+  if(mode==="after")index+=1;
+  targetParentInfo.node.children.splice(index,0,movingNode);
+  selectedNodeId=dragId;selectedNodeIds=new Set([dragId]);refreshAllNodeReferences();renderAll();showToast("已調整節點順序");return true;
+}
 
-    function renderTree(){ensureValidSelection();treeContainer.innerHTML="";if(propertyFilterState&&!shouldRenderNodeByFilter(treeData)){const empty=document.createElement("div");empty.className="empty-result";empty.textContent="沒有符合 Property Filter 條件的節點";treeContainer.appendChild(empty);return;}treeContainer.appendChild(renderTreeNode(treeData));}
-    function renderTreeNode(node){const li=document.createElement("li");const row=document.createElement("div");row.className="tree-node-row"+(node.id===selectedNodeId?" selected":"")+(selectedNodeIds.has(node.id)&&node.id!==selectedNodeId?" multi-selected":"");row.dataset.nodeRowId=node.id;row.draggable=node.id!==treeData.id&&editingNodeId!==node.id;row.addEventListener("dragstart",e=>{if(node.id===treeData.id){e.preventDefault();return;}draggedNodeId=node.id;row.classList.add("dragging");e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",node.id);});row.addEventListener("dragend",()=>{draggedNodeId=null;document.querySelectorAll(".drag-over,.drag-before,.drag-after,.dragging").forEach(el=>el.classList.remove("drag-over","drag-before","drag-after","dragging"));});row.addEventListener("dragover",e=>{if(!draggedNodeId||draggedNodeId===node.id)return;e.preventDefault();e.dataTransfer.dropEffect="move";updateDragIndicator(row,e);});row.addEventListener("dragleave",()=>clearDragIndicators(row));row.addEventListener("drop",e=>{e.preventDefault();e.stopPropagation();const mode=getDropMode(row,e);clearDragIndicators(row);moveNodeByDrop(draggedNodeId,node.id,mode);});const ex=document.createElement("button");ex.className="expand-btn"+(node.children.length===0?" empty":"");ex.textContent=node.children.length===0?"·":node.expanded?"−":"+";ex.title=node.children.length===0?"無 child node":node.expanded?"收合":"展開";ex.onclick=e=>{e.stopPropagation();if(node.children.length>0)toggleNodeExpanded(node.id);};let nameEl;if(editingNodeId===node.id){nameEl=document.createElement("input");nameEl.className="node-rename-input";nameEl.type="text";nameEl.value=node.name;nameEl.dataset.nodeRenameInputId=node.id;nameEl.onclick=e=>e.stopPropagation();nameEl.ondblclick=e=>e.stopPropagation();nameEl.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();finishInlineRename(node.id,nameEl.value);}if(e.key==="Escape"){e.preventDefault();cancelInlineRename();}};nameEl.onblur=()=>{if(editingNodeId===node.id)finishInlineRename(node.id,nameEl.value);};}else{nameEl=document.createElement("span");nameEl.className="node-name";nameEl.textContent=node.name;nameEl.title=getNodePath(node.id);}const actions=document.createElement("div");actions.className="node-actions";const add=makeBtn("+","small secondary",e=>{e.stopPropagation();addChildNode(node.id);});add.title="新增 child node";const copy=makeBtn("複製","small secondary",e=>{e.stopPropagation();copyNodeToClipboard(node.id);});const paste=makeBtn("貼上","small secondary",e=>{e.stopPropagation();pasteClipboardAsChild(node.id);});paste.disabled=!nodeClipboard;const rename=makeBtn("改名","small secondary",e=>{e.stopPropagation();startInlineRename(node.id);});const del=makeBtn("刪除","small danger",e=>{e.stopPropagation();deleteNode(node.id);});del.disabled=node.id===treeData.id;actions.append(add,copy,paste,rename,del);row.append(ex,nameEl,actions);row.onclick=e=>handleNodeClick(e,node.id);row.ondblclick=e=>{if(e.target.closest("button")||e.target.closest("input"))return;e.stopPropagation();startInlineRename(node.id);};li.appendChild(row);const visibleChildren=getVisibleChildren(node);if((node.expanded||propertyFilterState)&&visibleChildren.length>0){const ul=document.createElement("ul");ul.className="tree-children";for(const child of visibleChildren)ul.appendChild(renderTreeNode(child));li.appendChild(ul);}return li;}
-    function makeBtn(text,cls,handler){const b=document.createElement("button");b.textContent=text;b.className=cls;b.onclick=handler;return b;}
+function copyNodeToClipboard(id){const info=findNodeById(treeData,id,null,[]);if(!info)return;nodeClipboard={sourceNodePath:info.path.join(" / "),node:deepClone(info.node)};updateClipboardUi();showToast("已複製節點：「"+info.node.name+"」");}
+function pasteClipboardAsChild(parentId){if(!nodeClipboard||!nodeClipboard.node){showToast("Node Clipboard 是空的，請先複製節點");return;}const target=findNodeById(treeData,parentId,null,[]);if(!target)return;const map={};const pasted=cloneNodeForPaste(nodeClipboard.node,map,true);target.node.children.push(pasted);target.node.expanded=true;selectedNodeId=pasted.id;selectedNodeIds=new Set([pasted.id]);remapInternalReferences(pasted,map);refreshAllNodeReferences();renderAll();showToast("已貼上為「"+target.node.name+"」的 child node");}
+function cloneNodeForPaste(src,map,isRoot){const newId=createId("node");map[src.id]=newId;return{id:newId,name:isRoot?src.name+" Copy":src.name,expanded:true,tableCells:deepClone(src.tableCells||{}),properties:(src.properties||[]).map(p=>clonePropertyForApply(p)),children:(src.children||[]).map(c=>cloneNodeForPaste(c,map,false))};}
+function clonePropertyForApply(p){const cp=deepClone(p);cp.id=createId("prop");cp.exportAsChild=false;return cp;}
+function clonePropertyListForApply(list){return list.map(p=>clonePropertyForApply(p));}
+function remapInternalReferences(node,map){for(const p of node.properties||[]){if(p.valueType==="nodeReference"&&p.value&&p.value.nodeId&&map[p.value.nodeId])p.value.nodeId=map[p.value.nodeId];}for(const c of node.children||[])remapInternalReferences(c,map);}
 
-    function toggleNodeSummary(){nodeSummaryCollapsed=!nodeSummaryCollapsed;selectedNodeSummary.classList.toggle("collapsed",nodeSummaryCollapsed);toggleNodeSummaryBtn.textContent=nodeSummaryCollapsed?"展開節點資訊":"收折節點資訊";}
-    function renderPropertyPanel(){const info=getSelectedNodeInfo();selectedNodeSummary.classList.toggle("collapsed",nodeSummaryCollapsed);toggleNodeSummaryBtn.textContent=nodeSummaryCollapsed?"展開節點資訊":"收折節點資訊";if(!info){selectedNodeSummary.innerHTML="<div>找不到選取節點</div>";propertyList.innerHTML="";return;}selectedNodeSummary.innerHTML="";[["Node Name",info.node.name],["Node ID",info.node.id],["Node Path",info.path.join(" / ")],["Selected Count",String(selectedNodeIds.size)],["快捷鍵","Ctrl/Cmd + click 多選；Ctrl/Cmd + C 複製目前節點；Ctrl/Cmd + V 貼上為目前節點 child"]].forEach(r=>{const l=document.createElement("div");l.className="summary-label";l.textContent=r[0];const v=document.createElement("div");v.className="summary-value";v.textContent=r[1];selectedNodeSummary.append(l,v);});propertyList.innerHTML="";if(info.node.properties.length===0){const empty=document.createElement("div");empty.className="empty-result";empty.textContent="目前沒有 property，請點擊「新增 Property」。";propertyList.appendChild(empty);return;}for(const p of info.node.properties)propertyList.appendChild(renderPropertyRow(p));}
-    function renderPropertyRow(p){const row=document.createElement("div");row.className="property-row";const key=fieldWrap("Key");key.classList.add("property-field-inline");const keyInput=document.createElement("input");keyInput.value=p.key;keyInput.placeholder="例如：category";keyInput.oninput=()=>updateProperty(p.id,"key",keyInput.value);key.appendChild(keyInput);const val=fieldWrap("Value");val.classList.add("property-field-inline");if(p.valueType==="text"){const vi=document.createElement("input");vi.value=typeof p.value==="string"?p.value:"";vi.placeholder="任意文字";vi.oninput=()=>updateProperty(p.id,"value",vi.value);val.appendChild(vi);}else val.appendChild(renderReferenceEditor(p));const type=fieldWrap("Value Type");type.classList.add("property-field-inline");const sel=document.createElement("select");sel.innerHTML='<option value="text">text</option><option value="nodeReference">nodeReference</option>';sel.value=p.valueType;sel.onchange=()=>updateProperty(p.id,"valueType",sel.value);type.appendChild(sel);const cbLabel=document.createElement("label");cbLabel.className="checkbox-field";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!p.exportAsChild;cb.onchange=()=>updateProperty(p.id,"exportAsChild",cb.checked);cbLabel.append(cb,document.createTextNode("Export As Child"));const act=document.createElement("div");act.className="property-actions";act.appendChild(makeBtn("刪除","danger small",()=>deleteProperty(p.id)));row.append(key,val,type,cbLabel,act);return row;}
-    function fieldWrap(label){const d=document.createElement("div");d.className="property-field";const l=document.createElement("label");l.textContent=label;d.appendChild(l);return d;}
-    function renderReferenceEditor(p){const w=document.createElement("div");w.className="reference-editor";const selected=document.createElement("div");selected.className="reference-value";selected.textContent=p.value&&p.value.nodePath?p.value.nodePath:"尚未選擇 node reference";const input=document.createElement("input");input.placeholder="輸入 keyword 篩選，或直接從下方選擇節點";input.value=referenceSearchKeywords[p.id]||"";input.oninput=()=>updateReferenceSearchKeyword(p.id,input.value);w.append(selected,input);const keyword=(referenceSearchKeywords[p.id]||"").trim();const box=document.createElement("div");box.className="reference-results";const results=searchNodes(keyword);if(results.length===0){const empty=document.createElement("div");empty.className="empty-result";empty.textContent=keyword?"找不到符合的節點":"目前沒有可選節點";box.appendChild(empty);}else results.forEach(item=>box.appendChild(searchItem(item,()=>selectReferenceNode(p.id,item.node.id))));w.appendChild(box);return w;}
-    function searchNodes(keyword){const k=keyword.trim().toLowerCase();const all=getAllNodes(treeData,[],[]);if(!k)return all;return all.filter(i=>i.node.name.toLowerCase().includes(k)||i.path.toLowerCase().includes(k));}
-    function renderGlobalSearchResults(keyword){const k=keyword.trim();if(!k){globalSearchResults.style.display="none";globalSearchResults.innerHTML="";return;}const results=searchNodes(k);globalSearchResults.innerHTML="";if(results.length===0){const empty=document.createElement("div");empty.className="empty-result";empty.textContent="找不到符合的節點";globalSearchResults.appendChild(empty);}else results.forEach(item=>globalSearchResults.appendChild(searchItem(item,()=>focusNodeFromSearch(item.node.id))));globalSearchResults.style.display="block";}
-    function searchItem(item,onClick){const div=document.createElement("div");div.className="search-result-item";const name=document.createElement("div");name.className="search-result-name";name.textContent=item.node.name;const path=document.createElement("div");path.className="search-result-path";path.textContent=item.path;div.append(name,path);div.onclick=onClick;return div;}
+function addTableColumn(){
+  const title=prompt("請輸入新的欄位名稱：","New Column");
+  if(title===null)return;
+  const name=title.trim();
+  if(!name){showToast("欄位名稱不可為空");return;}
+  const col={id:createId("col"),title:name,width:150};
+  tableColumns.push(col);
+  renderAll();
+}
+function deleteTableColumn(colId){
+  const col=tableColumns.find(c=>c.id===colId);
+  if(!col)return;
+  if(!confirm("確定刪除欄位「"+col.title+"」？該欄位所有節點資料也會移除。"))return;
+  tableColumns=tableColumns.filter(c=>c.id!==colId);
+  walkTree(treeData,node=>{if(node.tableCells)delete node.tableCells[colId];});
+  renderAll();
+}
+function startColumnRename(colId){
+  editingColumnId=colId;
+  renderAll();
+  setTimeout(()=>{const input=document.querySelector('[data-column-title-input-id="'+colId+'"]');if(input){input.focus();input.select();}},0);
+}
+function finishColumnRename(colId,newTitle){
+  if(editingColumnId!==colId)return;
+  const col=tableColumns.find(c=>c.id===colId);
+  if(!col)return;
+  const title=String(newTitle||"").trim();
+  if(!title){showToast("欄位名稱不可為空");editingColumnId=null;renderAll();return;}
+  col.title=title;editingColumnId=null;renderAll();
+}
+function reorderColumn(dragId,targetId){
+  if(!dragId||!targetId||dragId===targetId)return;
+  const from=tableColumns.findIndex(c=>c.id===dragId);
+  const to=tableColumns.findIndex(c=>c.id===targetId);
+  if(from<0||to<0)return;
+  const [moved]=tableColumns.splice(from,1);
+  tableColumns.splice(to,0,moved);
+  renderAll();
+}
+function startColumnResize(e,colId){
+  const col=tableColumns.find(c=>c.id===colId);
+  if(!col)return;
+  resizingColumn={col,startX:e.clientX,startWidth:col.width};
+  document.body.classList.add("resizing");
+  e.preventDefault();e.stopPropagation();
+}
+function resizeActiveColumn(e){
+  if(!resizingColumn)return;
+  const next=resizingColumn.startWidth+(e.clientX-resizingColumn.startX);
+  if(resizingColumn.type==="nodeName"){
+    nodeNameColumnWidth=Math.max(180,next);
+  }else if(resizingColumn.col){
+    resizingColumn.col.width=Math.max(80,next);
+  }
+  document.documentElement.style.setProperty("--dummy","0");
+  renderHeaderWidthsOnly();
+}
+function finishColumnResize(){if(resizingColumn){resizingColumn=null;document.body.classList.remove("resizing");fitNodeNameColumnToGrid();renderAll();}}
+function renderHeaderWidthsOnly(){
+  document.querySelectorAll("[data-node-name-width]").forEach(el=>{
+    el.style.width=nodeNameColumnWidth+"px";
+    el.style.minWidth=nodeNameColumnWidth+"px";
+  });
+  document.querySelectorAll("[data-col-width-id]").forEach(el=>{
+    const id=el.getAttribute("data-col-width-id");
+    const col=tableColumns.find(c=>c.id===id);
+    if(col){el.style.width=col.width+"px";el.style.minWidth=col.width+"px";}
+  });
+}
 
-    function toggleSearchArea(){const collapsed=searchContent.classList.toggle("collapsed");toggleSearchAreaBtn.textContent=collapsed?"展開搜尋區":"收折搜尋區";}
-    function applyPropertyFilter(){const nodeName=String(filterNodeNameInput.value||"").trim();const key=String(filterKeyInput.value||"").trim();const value=String(filterValueInput.value||"").trim();propertyFilterState={nodeName:nodeName||"*",key:key||"*",value:value||"*"};renderAll();showToast("Property Filter 已套用");}
-    function clearPropertyFilter(){propertyFilterState=null;filterNodeNameInput.value="*";filterKeyInput.value="*";filterValueInput.value="*";renderAll();showToast("Property Filter 已清除");}
-    function updateFilterStatus(){if(!propertyFilterState){filterStatus.textContent="Filter：未啟用";filterStatus.classList.remove("active");return;}filterStatus.textContent="Filter：node = "+propertyFilterState.nodeName+"，key = "+propertyFilterState.key+"，value = "+propertyFilterState.value;filterStatus.classList.add("active");}
-    function isNoneToken(v){return String(v||"").trim().toUpperCase()==="<NONE>";}
-    function isWildcardToken(v){return String(v||"").trim()==="*";}
-    function textMatchesFilter(actual,condition){const c=String(condition||"").trim();const a=String(actual||"");if(isWildcardToken(c))return true;if(isNoneToken(c))return a.trim()==="";return a.toLowerCase().includes(c.toLowerCase());}
-    function propertyValueToFilterText(p){if(p.valueType==="nodeReference"){if(!p.value)return"";return [p.value.nodeId,p.value.nodeName,p.value.nodePath].filter(Boolean).join(" ");}return p.value===null||p.value===undefined?"":String(p.value);}
-    function nodeMatchesPropertyFilter(node){if(!propertyFilterState)return true;const nodeNameCond=propertyFilterState.nodeName||"*";const keyCond=propertyFilterState.key;const valueCond=propertyFilterState.value;const nodeNameMatched=textMatchesFilter(node.name,nodeNameCond);if(!nodeNameMatched)return false;const userProps=(node.properties||[]).filter(p=>String(p.key||"").trim()!=="");if(isNoneToken(keyCond)&&isNoneToken(valueCond))return userProps.length===0;if(isWildcardToken(keyCond)&&isWildcardToken(valueCond))return true;if(userProps.length===0)return textMatchesFilter("",keyCond)&&textMatchesFilter("",valueCond);return userProps.some(p=>textMatchesFilter(p.key,keyCond)&&textMatchesFilter(propertyValueToFilterText(p),valueCond));}
-    function shouldRenderNodeByFilter(node){if(!propertyFilterState)return true;if(nodeMatchesPropertyFilter(node))return true;return(node.children||[]).some(child=>shouldRenderNodeByFilter(child));}
-    function getVisibleChildren(node){if(!propertyFilterState)return node.children||[];return(node.children||[]).filter(child=>shouldRenderNodeByFilter(child));}
+function getTableColumnsTotalWidth(){
+  return tableColumns.reduce((sum,c)=>sum+(Number(c.width)||0),0);
+}
+function fitNodeNameColumnToGrid(){
+  if(!gridWrap)return;
+  const wrapWidth=gridWrap.clientWidth||0;
+  if(!wrapWidth)return;
+  const otherColsWidth=getTableColumnsTotalWidth();
+  const target=wrapWidth-otherColsWidth-2;
 
-    function getPropertyMap(node){const m=new Map();for(const p of node.properties||[]){const k=String(p.key||"").trim();if(k&&!m.has(k))m.set(k,p);}return m;}
-    function getCommonPropertyKeys(nodes){if(nodes.length===0)return[];let common=Array.from(getPropertyMap(nodes[0]).keys());for(let i=1;i<nodes.length;i++){const keys=getPropertyMap(nodes[i]);common=common.filter(k=>keys.has(k));}return common;}
-    function findPropertyByKey(node,key){return(node.properties||[]).find(p=>String(p.key||"").trim()===key);}
-    function defaultBulkStateForKey(key,nodes){const p=findPropertyByKey(nodes[0],key);return{key,valueType:p&&p.valueType==="nodeReference"?"nodeReference":"text",textValue:p&&typeof p.value==="string"?p.value:"",refValue:p&&p.valueType==="nodeReference"&&p.value?deepClone(p.value):null,exportAsChild:p?!!p.exportAsChild:false,refSearch:""};}
-    function openBulkEditModal(){const nodes=getSelectedNodes();if(nodes.length<2){showToast("請先按住 Ctrl/Cmd 選取多個節點");return;}const keys=getCommonPropertyKeys(nodes);if(keys.length===0){showToast("選取節點之間沒有共同 property key，無法 bulk edit");return;}bulkState=defaultBulkStateForKey(keys[0],nodes);showModal("Bulk Edit Property",renderBulkEditBody,renderBulkEditFooter);}
-    function renderBulkEditBody(){const nodes=getSelectedNodes();const keys=getCommonPropertyKeys(nodes);modalBody.innerHTML="";const help=document.createElement("div");help.className="help-text";help.innerHTML="只會列出 <b>所有被選節點都共同擁有</b> 的 property key。套用後，這些節點的該 property 會被統一修改。";modalBody.appendChild(help);const grid=document.createElement("div");grid.className="form-grid";grid.append(labelText("Selected Nodes"),plainText(nodes.map(n=>n.name).join("、")));const keySel=document.createElement("select");keys.forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;keySel.appendChild(o);});keySel.value=bulkState.key;keySel.onchange=()=>{bulkState=defaultBulkStateForKey(keySel.value,nodes);renderBulkEditBody();};grid.append(labelText("Common Key"),keySel);const typeSel=document.createElement("select");typeSel.innerHTML='<option value="text">text</option><option value="nodeReference">nodeReference</option>';typeSel.value=bulkState.valueType;typeSel.onchange=()=>{bulkState.valueType=typeSel.value;renderBulkEditBody();};grid.append(labelText("Value Type"),typeSel);if(bulkState.valueType==="text"){const input=document.createElement("input");input.value=bulkState.textValue;input.placeholder="輸入要套用到所有選取節點的 value";input.oninput=()=>bulkState.textValue=input.value;grid.append(labelText("Value"),input);}else{grid.append(labelText("Reference"),renderBulkReferenceChooser());}const cbWrap=document.createElement("label");cbWrap.className="checkbox-field";cbWrap.style.paddingTop="0";const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!bulkState.exportAsChild;cb.onchange=()=>bulkState.exportAsChild=cb.checked;cbWrap.append(cb,document.createTextNode("Export As Child"));grid.append(labelText("Export"),cbWrap);modalBody.appendChild(grid);}
-    function renderBulkReferenceChooser(){const wrap=document.createElement("div");wrap.className="reference-editor";const val=document.createElement("div");val.className="reference-value";val.textContent=bulkState.refValue&&bulkState.refValue.nodePath?bulkState.refValue.nodePath:"尚未選擇 node reference";const input=document.createElement("input");input.placeholder="輸入 keyword 篩選，或直接從下方選擇節點";input.value=bulkState.refSearch||"";input.oninput=()=>{bulkState.refSearch=input.value;renderBulkEditBody();};const box=document.createElement("div");box.className="reference-results";searchNodes(bulkState.refSearch||"").forEach(item=>box.appendChild(searchItem(item,()=>{bulkState.refValue={nodeId:item.node.id,nodeName:item.node.name,nodePath:item.path};renderBulkEditBody();})));wrap.append(val,input,box);return wrap;}
-    function renderBulkEditFooter(){modalFooter.innerHTML="";modalFooter.append(makeBtn("取消","secondary",closeModal),makeBtn("套用 Bulk Edit","",applyBulkEdit));}
-    function applyBulkEdit(){const nodes=getSelectedNodes();for(const n of nodes){const p=findPropertyByKey(n,bulkState.key);if(!p)continue;p.valueType=bulkState.valueType;p.value=bulkState.valueType==="nodeReference"?(bulkState.refValue?deepClone(bulkState.refValue):null):bulkState.textValue;p.exportAsChild=!!bulkState.exportAsChild;}refreshAllNodeReferences();renderAll();closeModal();showToast("Bulk Edit 已套用到 "+nodes.length+" 個節點");}
+  // Let the first column absorb both expansion and shrinkage.
+  // Other table columns keep their own width. If the available width is too small,
+  // the first column stops at its minimum width and the grid uses horizontal scroll.
+  nodeNameColumnWidth=Math.max(180,target);
+}
 
-    function copySelectedPropertyList(){const info=getSelectedNodeInfo();if(!info)return;propertyClipboard={copiedAt:new Date().toISOString(),sourceNodeId:info.node.id,sourceNodeName:info.node.name,sourceNodePath:info.path.join(" / "),properties:deepClone(info.node.properties||[])};updateClipboardUi();showToast("已複製「"+info.node.name+"」的 property list");}
-    function openApplyPropertyModal(){if(!propertyClipboard){showToast("Property Clipboard 是空的，請先複製 Property 內容");return;}const nodes=getSelectedNodes();if(nodes.length===0){showToast("請先選取要套用的節點");return;}showModal("套用 Property 到選取節點",renderApplyPropertyBody,renderApplyPropertyFooter);}
-    function renderApplyPropertyBody(){const nodes=getSelectedNodes();modalBody.innerHTML="";const help=document.createElement("div");help.className="help-text";help.innerHTML="來源：<b>"+escapeHtml(propertyClipboard.sourceNodePath)+"</b><br>目標：<b>"+nodes.map(n=>escapeHtml(n.name)).join("、")+"</b><br>已複製 property 數量：<span class='badge'>"+propertyClipboard.properties.length+"</span>";modalBody.appendChild(help);const replace=radioRow("applyMode","replaceAll","覆蓋所有 property","先清空目標節點原本的 property list，再套用複製的 property list。",true);const merge=radioRow("applyMode","mergeByKey","只針對複製的 property 做覆蓋","保留目標節點其他 property；如果 key 相同就覆蓋，沒有該 key 就新增。",false);modalBody.append(replace,merge);}
-    function renderApplyPropertyFooter(){modalFooter.innerHTML="";modalFooter.append(makeBtn("取消","secondary",closeModal),makeBtn("套用 Property","",applyPropertyClipboardToSelected));}
-    function applyPropertyClipboardToSelected(){const mode=(document.querySelector('input[name="applyMode"]:checked')||{}).value||"replaceAll";const nodes=getSelectedNodes();for(const n of nodes){if(mode==="replaceAll"){n.properties=clonePropertyListForApply(propertyClipboard.properties);}else{for(const copied of propertyClipboard.properties){const key=String(copied.key||"").trim();if(!key)continue;const idx=n.properties.findIndex(p=>String(p.key||"").trim()===key);const cloned=clonePropertyForApply(copied);if(idx>=0)n.properties[idx]=cloned;else n.properties.push(cloned);}}}refreshAllNodeReferences();renderAll();closeModal();showToast("Property 已套用到 "+nodes.length+" 個節點");}
-    function radioRow(name,value,title,desc,checked){const label=document.createElement("label");label.className="radio-row";const input=document.createElement("input");input.type="radio";input.name=name;input.value=value;input.checked=checked;const text=document.createElement("div");text.innerHTML="<b>"+escapeHtml(title)+"</b><div class='help-text'>"+escapeHtml(desc)+"</div>";label.append(input,text);return label;}
-    function labelText(text){const d=document.createElement("div");d.className="summary-label";d.textContent=text;return d;}
-    function plainText(text){const d=document.createElement("div");d.className="summary-value";d.textContent=text;return d;}
-    function showModal(title,bodyRenderer,footerRenderer){modalTitle.textContent=title;modalOverlay.classList.add("show");bodyRenderer();footerRenderer();}
-    function closeModal(){modalOverlay.classList.remove("show");modalTitle.textContent="";modalBody.innerHTML="";modalFooter.innerHTML="";bulkState=null;}
-    function escapeHtml(str){return String(str).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[ch]));}
+function addPropertyToSelectedNode(){const info=getSelectedNodeInfo();if(!info)return;info.node.properties.push({id:createId("prop"),key:"",value:"",valueType:"text",exportAsChild:false});renderAll();}
+function deleteProperty(id){
+  const info=getSelectedNodeInfo();
+  if(!info)return;
 
-    function convertTreeToExportJson(node){const out={name:node.name,properties:{},children:[]};for(const p of node.properties){if(!p.key||!p.key.trim())continue;const key=p.key.trim();const value=normalizePropertyValueForExport(p);out.properties[key]=value;if(p.exportAsChild)out.children.push({name:key,value,properties:{},children:[]});}for(const c of node.children)out.children.push(convertTreeToExportJson(c));return out;}
-    function normalizePropertyValueForExport(p){if(p.valueType==="nodeReference")return p.value&&p.value.nodePath?p.value.nodePath:"";return typeof p.value==="string"?p.value:"";}
-    function convertTreeToStateJson(node){return{name:node.name,__SYS_METADATA:{id:node.id,expanded:!!node.expanded},properties:(node.properties||[]).map(convertPropertyToStateJson),children:(node.children||[]).map(convertTreeToStateJson)};}
-    function convertPropertyToStateJson(p){const visibleValue=p.valueType==="nodeReference"?(p.value&&p.value.nodePath?p.value.nodePath:""):(typeof p.value==="string"?p.value:"");return{key:p.key||"",value:visibleValue,__SYS_METADATA:{id:p.id,valueType:p.valueType||"text",exportAsChild:!!p.exportAsChild,nodeReference:p.valueType==="nodeReference"&&p.value?p.value:null}};}
-    function openJsonPreviewTab(){const jsonText=JSON.stringify(convertTreeToExportJson(treeData),null,2);const win=window.open("","_blank");if(!win){showToast("瀏覽器阻擋了新分頁，請允許彈出視窗");return;}win.document.open();win.document.write("<!DOCTYPE html><html lang='zh-Hant'><head><meta charset='UTF-8'><title>Export JSON Preview</title><style>body{margin:0;background:#0f172a;color:#e5e7eb;font-family:Consolas,Monaco,monospace}header{position:sticky;top:0;background:#111827;border-bottom:1px solid #334155;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC',Arial,sans-serif}h1{font-size:16px;margin:0}button{border:0;border-radius:6px;background:#2563eb;color:white;padding:7px 10px;cursor:pointer}pre{margin:0;padding:18px;font-size:13px;line-height:1.55;white-space:pre;overflow:auto}</style></head><body><header><h1>Export JSON Preview</h1><button id='copyBtn'>Copy JSON</button></header><pre id='jsonPre'></pre><script>const jsonText="+JSON.stringify(jsonText)+";document.getElementById('jsonPre').textContent=jsonText;document.getElementById('copyBtn').onclick=function(){navigator.clipboard.writeText(jsonText);};<\/script></body></html>");win.document.close();}
-    function copyExportJsonToClipboard(){copyTextToClipboard(JSON.stringify(convertTreeToExportJson(treeData),null,2),"Export JSON 已複製到剪貼簿");}
-    function saveTreeJsonToFile(){const payload={schema:"tree-property-editor-state",version:2,__SYS_METADATA:{savedAt:new Date().toISOString(),metadataKey:"__SYS_METADATA",note:"System fields are stored under __SYS_METADATA to avoid mixing with user data."},treeData:convertTreeToStateJson(treeData)};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="tree-property-editor-state.json";document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);showToast("Tree JSON 已下載，系統資料已集中於 __SYS_METADATA");}
-    function handleLoadTreeFile(e){const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const payload=JSON.parse(String(reader.result||""));const raw=payload&&payload.treeData?payload.treeData:payload;treeData=normalizeLoadedTree(raw);selectedNodeId=treeData.id;selectedNodeIds=new Set([treeData.id]);editingNodeId=null;referenceSearchKeywords={};nodeClipboard=null;propertyClipboard=null;syncIdCounterWithTree();removeInvalidNodeReferences();refreshAllNodeReferences();renderAll();showToast("Tree JSON 已讀取成功");}catch(err){console.error(err);showToast("讀取失敗：JSON 格式不正確或資料結構無法解析");}};reader.onerror=()=>showToast("讀取檔案失敗");reader.readAsText(file,"utf-8");}
-    function normalizeLoadedTree(raw){if(!raw||typeof raw!=="object")throw new Error("Invalid tree root");return normalizeLoadedNode(raw,new Set(),new Set(),true);}
-    function normalizeLoadedNode(raw,usedNodes,usedProps,isRoot){const meta=raw.__SYS_METADATA||{};const id=normalizeUniqueId(meta.id||raw.id,"node",usedNodes);const children=Array.isArray(raw.children)?raw.children:[];return{id,name:String(raw.name||(isRoot?"Root":"Unnamed Node")),expanded:meta.expanded!==undefined?!!meta.expanded:raw.expanded!==false,properties:normalizeLoadedProperties(raw.properties,usedProps),children:children.map(c=>normalizeLoadedNode(c,usedNodes,usedProps,false))};}
-    function normalizeLoadedProperties(raw,usedProps){if(Array.isArray(raw))return raw.map(p=>{const meta=p.__SYS_METADATA||{};const vt=meta.valueType||p.valueType||"text";const value=vt==="nodeReference"?(meta.nodeReference||normalizePossibleNodeReference(p.value)):normalizeLoadedPropertyValue(p.value,"text");return{id:normalizeUniqueId(meta.id||p.id,"prop",usedProps),key:String(p.key||""),value,valueType:vt==="nodeReference"?"nodeReference":"text",exportAsChild:meta.exportAsChild!==undefined?!!meta.exportAsChild:!!p.exportAsChild};});if(raw&&typeof raw==="object")return Object.keys(raw).filter(k=>k!=="__SYS_METADATA").map(k=>{const value=raw[k];const vt=isNodeReferenceValue(value)?"nodeReference":"text";return{id:createId("prop"),key:k,value:normalizeLoadedPropertyValue(value,vt),valueType:vt,exportAsChild:false};});return[];}
-    function normalizePossibleNodeReference(value){if(isNodeReferenceValue(value))return{nodeId:String(value.nodeId||""),nodeName:String(value.nodeName||""),nodePath:String(value.nodePath||"")};if(typeof value==="string"&&value.trim())return{nodeId:"",nodeName:value.split("/").pop().trim(),nodePath:value};return null;}
-    function normalizeLoadedPropertyValue(value,vt){if(vt==="nodeReference")return normalizePossibleNodeReference(value);if(value===null||value===undefined)return"";return typeof value==="string"?value:JSON.stringify(value);}
-    function isNodeReferenceValue(v){return !!(v&&typeof v==="object"&&!Array.isArray(v)&&"nodeId" in v&&"nodeName" in v&&"nodePath" in v);}
-    function normalizeUniqueId(raw,prefix,set){const value=typeof raw==="string"&&raw.trim()?raw.trim():createId(prefix);if(!set.has(value)){set.add(value);return value;}let next=createId(prefix);while(set.has(next))next=createId(prefix);set.add(next);return next;}
-    function syncIdCounterWithTree(){let max=idCounter;function inspect(id){const m=String(id||"").match(/(\d+)$/);if(m)max=Math.max(max,Number(m[1]));}function walk(n){inspect(n.id);for(const p of n.properties||[])inspect(p.id);for(const c of n.children||[])walk(c);}walk(treeData);idCounter=max;}
-    function copyTextToClipboard(text,msg){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>showToast(msg)).catch(()=>fallbackCopyText(text,msg));else fallbackCopyText(text,msg);}
-    function fallbackCopyText(text,msg){const t=document.createElement("textarea");t.value=text;t.style.position="fixed";t.style.left="-9999px";t.style.top="-9999px";document.body.appendChild(t);t.focus();t.select();try{document.execCommand("copy");showToast(msg);}catch(e){showToast("複製失敗，請手動選取內容");}document.body.removeChild(t);}
-    function updateClipboardUi(){if(nodeClipboard&&nodeClipboard.node){clipboardLabel.textContent="Node Clipboard："+nodeClipboard.sourceNodePath;}else{clipboardLabel.textContent="Node Clipboard：空";}if(propertyClipboard){propClipboardLabel.textContent="Property Clipboard："+propertyClipboard.sourceNodePath;}else propClipboardLabel.textContent="Property Clipboard：空";}
-    function showToast(msg){toast.textContent=msg;toast.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toast.classList.remove("show"),1800);}
-    function renderAll(){refreshAllNodeReferences();updateClipboardUi();updateFilterStatus();renderTree();renderPropertyPanel();if(globalSearchInput.value.trim())renderGlobalSearchResults(globalSearchInput.value);}
-  </script>
+  const prop=info.node.properties.find(p=>p.id===id);
+  if(!prop)return;
+
+  const keyName=String(prop.key||"").trim()||"未命名 Property";
+  const confirmed=confirm("確定要刪除 Property「"+keyName+"」嗎？\n\n此動作會從目前節點的 Property List 移除該資料。");
+  if(!confirmed)return;
+
+  info.node.properties=info.node.properties.filter(p=>p.id!==id);
+  delete referenceSearchKeywords[id];
+  renderAll();
+}
+function updateProperty(id,field,value){const info=getSelectedNodeInfo();if(!info)return;const p=info.node.properties.find(x=>x.id===id);if(!p)return;if(field==="valueType"){p.valueType=value;p.value=value==="text"?"":null;if(value==="nodeReference"){referenceSearchKeywords[id]="";renderAll();setTimeout(()=>openReferencePicker(id),0);return;}renderAll();return;}if(field==="exportAsChild"){p.exportAsChild=value;return;}p[field]=value;}
+function updateReferenceSearchKeyword(id,keyword){referenceSearchKeywords[id]=keyword;renderPropertyPanel();}
+function selectReferenceNode(propId,nodeId){const info=getSelectedNodeInfo();if(!info)return;const p=info.node.properties.find(x=>x.id===propId);const target=findNodeById(treeData,nodeId,null,[]);if(!p||!target)return;p.value={nodeId:target.node.id,nodeName:target.node.name,nodePath:target.path.join(" / ")};referenceSearchKeywords[propId]="";renderAll();}
+function openReferencePicker(propId){
+  const info=getSelectedNodeInfo();if(!info)return;
+  const prop=info.node.properties.find(p=>p.id===propId);if(!prop)return;
+  referencePickerState={propId,keyword:"",selectedNodeId:prop.value&&prop.value.nodeId?prop.value.nodeId:""};
+  showModal("選擇 Node Reference",renderReferencePickerBody,renderReferencePickerFooter);
+}
+function renderReferencePickerBody(){
+  modalBody.innerHTML="";
+  const help=document.createElement("div");help.className="help-text";help.textContent="輸入 keyword 可篩選節點；不輸入時會列出所有節點。選好後按「套用 Reference」。";
+  const input=document.createElement("input");input.placeholder="輸入 node name 或 path 篩選";input.value=referencePickerState.keyword||"";
+  input.oninput=()=>{referencePickerState.keyword=input.value;renderReferencePickerBody();};
+  const select=document.createElement("select");select.className="reference-select";select.size=12;
+  const results=searchNodes(referencePickerState.keyword||"");
+  if(results.length===0){
+    const option=document.createElement("option");option.textContent="找不到符合的節點";option.disabled=true;select.appendChild(option);
+  }else{
+    results.forEach(item=>{
+      const option=document.createElement("option");
+      option.value=item.node.id;
+      option.textContent=item.path;
+      option.selected=item.node.id===referencePickerState.selectedNodeId;
+      select.appendChild(option);
+    });
+  }
+  select.onchange=()=>referencePickerState.selectedNodeId=select.value;
+  select.ondblclick=()=>applyReferencePicker();
+  modalBody.append(help,input,select);
+  setTimeout(()=>input.focus(),0);
+}
+function renderReferencePickerFooter(){
+  modalFooter.innerHTML="";
+  modalFooter.append(
+    makeBtn("取消","secondary",closeModal),
+    makeBtn("套用 Reference","",applyReferencePicker)
+  );
+}
+function applyReferencePicker(){
+  if(!referencePickerState||!referencePickerState.selectedNodeId){showToast("請先選擇一個節點");return;}
+  const info=getSelectedNodeInfo();if(!info)return;
+  const prop=info.node.properties.find(p=>p.id===referencePickerState.propId);if(!prop)return;
+  const target=findNodeById(treeData,referencePickerState.selectedNodeId,null,[]);
+  if(!target){showToast("找不到選取的節點");return;}
+  prop.value={nodeId:target.node.id,nodeName:target.node.name,nodePath:target.path.join(" / ")};
+  closeModal();
+  renderAll();
+  showToast("Node Reference 已套用");
+}
+function jumpToReferenceNode(ref){
+  let targetId=ref&&ref.nodeId;
+  if(!targetId||!findNodeById(treeData,targetId,null,[])){
+    const path=ref&&ref.nodePath;
+    const item=getAllNodes(treeData,[],[]).find(x=>x.path===path);
+    targetId=item?item.node.id:null;
+  }
+  if(!targetId){showToast("找不到 reference 對應節點");return;}
+  expandAncestors(targetId);
+  selectedNodeId=targetId;
+  selectedNodeIds=new Set([targetId]);
+  renderAll();
+  setTimeout(()=>{
+    const row=document.querySelector('[data-node-row-id="'+targetId+'"]');
+    if(row)row.scrollIntoView({behavior:"smooth",block:"center",inline:"nearest"});
+  },0);
+}
+function refreshAllNodeReferences(){const all=getAllNodes(treeData,[],[]);function walk(node){for(const p of node.properties){if(p.valueType==="nodeReference"&&p.value&&p.value.nodeId){const t=all.find(x=>x.node.id===p.value.nodeId);if(t)p.value={nodeId:t.node.id,nodeName:t.node.name,nodePath:t.path};}}for(const c of node.children)walk(c);}walk(treeData);}
+function removeInvalidNodeReferences(){const ids=getAllNodes(treeData,[],[]).map(x=>x.node.id);function walk(node){for(const p of node.properties){if(p.valueType==="nodeReference"&&p.value&&p.value.nodeId&&!ids.includes(p.value.nodeId))p.value=null;}for(const c of node.children)walk(c);}walk(treeData);}
+function expandAncestors(id){const info=findNodeById(treeData,id,null,[]);if(!info)return;expandByPath(treeData,info.path,0);}
+function expandByPath(node,path,index){if(!node||node.name!==path[index])return false;if(index<path.length-1){node.expanded=true;for(const c of node.children)if(expandByPath(c,path,index+1))return true;}return index===path.length-1;}
+function focusNodeFromSearch(id){expandAncestors(id);selectedNodeId=id;selectedNodeIds=new Set([id]);globalSearchResults.style.display="none";renderAll();setTimeout(()=>{const row=document.querySelector('[data-node-row-id="'+id+'"]');if(row)row.scrollIntoView({behavior:"smooth",block:"center"});},0);}
+
+function renderAll(){
+  ensureNodeShape(treeData);
+  refreshAllNodeReferences();
+  updateClipboardUi();
+  updateFilterStatus();
+  renderPropertyKeyDatalist("");
+  renderTreeGrid();
+  renderPropertyPanel();
+  if(globalSearchInput.value.trim())renderGlobalSearchResults(globalSearchInput.value);
+}
+function renderTreeGrid(){
+  ensureValidSelection();
+  fitNodeNameColumnToGrid();
+  const table=document.createElement("table");
+  table.className="tree-grid";
+  const thead=document.createElement("thead");
+  const trh=document.createElement("tr");
+  trh.appendChild(renderNodeHeader());
+  for(const col of tableColumns)trh.appendChild(renderColumnHeader(col));
+  thead.appendChild(trh);table.appendChild(thead);
+  const tbody=document.createElement("tbody");
+  if(propertyFilterState&&!shouldRenderNodeByFilter(treeData)){
+    const tr=document.createElement("tr");const td=document.createElement("td");
+    td.colSpan=tableColumns.length+1;td.className="empty-result";td.textContent="沒有符合 Property Filter 條件的節點";tr.appendChild(td);tbody.appendChild(tr);
+  }else renderTreeRows(treeData,0,tbody);
+  table.appendChild(tbody);
+  gridWrap.innerHTML="";
+  gridWrap.appendChild(table);
+}
+function renderNodeHeader(){
+  const th=document.createElement("th");
+  th.style.width=nodeNameColumnWidth+"px";
+  th.style.minWidth=nodeNameColumnWidth+"px";
+  th.setAttribute("data-node-name-width","true");
+  const div=document.createElement("div");
+  div.className="header-cell";
+  const title=document.createElement("span");
+  title.className="header-title";
+  title.textContent="節點名稱";
+  const resizer=document.createElement("div");
+  resizer.className="col-resizer";
+  resizer.title="拖曳調整節點名稱欄寬";
+  resizer.onmousedown=e=>startNodeNameColumnResize(e);
+  div.append(title,resizer);
+  th.appendChild(div);
+  return th;
+}
+function startNodeNameColumnResize(e){
+  resizingColumn={type:"nodeName",startX:e.clientX,startWidth:nodeNameColumnWidth};
+  document.body.classList.add("resizing");
+  e.preventDefault();
+  e.stopPropagation();
+}
+function renderColumnHeader(col){
+  const th=document.createElement("th");
+  th.style.width=col.width+"px";th.style.minWidth=col.width+"px";th.setAttribute("data-col-width-id",col.id);
+  const div=document.createElement("div");div.className="header-cell";div.draggable=true;
+  div.addEventListener("dragstart",e=>{draggedColumnId=col.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",col.id);});
+  div.addEventListener("dragover",e=>{if(draggedColumnId&&draggedColumnId!==col.id){e.preventDefault();e.dataTransfer.dropEffect="move";}});
+  div.addEventListener("drop",e=>{e.preventDefault();reorderColumn(draggedColumnId,col.id);draggedColumnId=null;});
+  div.addEventListener("dragend",()=>draggedColumnId=null);
+  if(editingColumnId===col.id){
+    const input=document.createElement("input");
+    input.className="header-title-input";input.value=col.title;input.dataset.columnTitleInputId=col.id;
+    input.onclick=e=>e.stopPropagation();
+    input.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();finishColumnRename(col.id,input.value);}if(e.key==="Escape"){editingColumnId=null;renderAll();}};
+    input.onblur=()=>finishColumnRename(col.id,input.value);
+    div.appendChild(input);
+  }else{
+    const title=document.createElement("span");title.className="header-title";title.textContent=col.title;title.title="雙擊可改欄位名稱；拖曳可調整欄位順序";
+    title.ondblclick=e=>{e.stopPropagation();startColumnRename(col.id);};
+    div.appendChild(title);
+  }
+  const del=document.createElement("button");del.className="header-delete";del.textContent="×";del.title="刪除欄位";del.onclick=e=>{e.stopPropagation();deleteTableColumn(col.id);};
+  const resizer=document.createElement("div");resizer.className="col-resizer";resizer.title="拖曳調整欄寬";resizer.onmousedown=e=>startColumnResize(e,col.id);
+  div.appendChild(del);div.appendChild(resizer);th.appendChild(div);return th;
+}
+function renderTreeRows(node,level,tbody){
+  if(propertyFilterState&&!shouldRenderNodeByFilter(node))return;
+  const tr=renderTreeRow(node,level);tbody.appendChild(tr);
+  const visibleChildren=getVisibleChildren(node);
+  if(node.expanded&&visibleChildren.length>0){
+    for(const child of visibleChildren)renderTreeRows(child,level+1,tbody);
+  }
+}
+function renderTreeRow(node,level){
+  const tr=document.createElement("tr");
+  tr.dataset.nodeRowId=node.id;
+  tr.className=(node.id===selectedNodeId?"selected ":"")+(selectedNodeIds.has(node.id)&&node.id!==selectedNodeId?"multi-selected ":"");
+  tr.draggable=node.id!==treeData.id&&editingNodeId!==node.id;
+  tr.addEventListener("dragstart",e=>{if(node.id===treeData.id){e.preventDefault();return;}if(e.target.closest("input,button")){e.preventDefault();return;}draggedNodeId=node.id;tr.classList.add("dragging");e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",node.id);});
+  tr.addEventListener("dragend",()=>{draggedNodeId=null;document.querySelectorAll(".drag-over,.drag-before,.drag-after,.dragging").forEach(el=>el.classList.remove("drag-over","drag-before","drag-after","dragging"));});
+  tr.addEventListener("dragover",e=>{if(!draggedNodeId||draggedNodeId===node.id)return;e.preventDefault();e.dataTransfer.dropEffect="move";updateDragIndicator(tr,e);});
+  tr.addEventListener("dragleave",()=>clearDragIndicators(tr));
+  tr.addEventListener("drop",e=>{e.preventDefault();e.stopPropagation();const mode=getDropMode(tr,e);clearDragIndicators(tr);moveNodeByDrop(draggedNodeId,node.id,mode);});
+  tr.onclick=e=>{if(e.target.closest("input,button"))return;handleNodeClick(e,node.id);};
+  tr.ondblclick=e=>{if(e.target.closest("input,button"))return;e.stopPropagation();startInlineRename(node.id);};
+
+  const tdName=document.createElement("td");tdName.className="node-tree-cell";tdName.style.width=nodeNameColumnWidth+"px";tdName.style.minWidth=nodeNameColumnWidth+"px";tdName.setAttribute("data-node-name-width","true");
+  const nameDiv=document.createElement("div");nameDiv.className="node-cell";
+  const indent=document.createElement("span");indent.className="indent";indent.style.width=(level*20)+"px";
+  const ex=document.createElement("button");ex.className="expand-btn"+(node.children.length===0?" empty":"");ex.textContent=node.children.length===0?"·":node.expanded?"−":"+";ex.onclick=e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();if(node.children.length>0)toggleNodeExpanded(node.id);};
+  let nameEl;
+  if(editingNodeId===node.id){
+    nameEl=document.createElement("input");nameEl.className="node-name-input";nameEl.value=node.name;nameEl.dataset.nodeRenameInputId=node.id;
+    nameEl.onclick=e=>e.stopPropagation();
+    nameEl.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();finishInlineRename(node.id,nameEl.value);}if(e.key==="Escape"){e.preventDefault();cancelInlineRename();}};
+    nameEl.onblur=()=>{if(editingNodeId===node.id)finishInlineRename(node.id,nameEl.value);};
+  }else{
+    nameEl=document.createElement("span");nameEl.className="node-name";nameEl.textContent=node.name;nameEl.title=getNodePath(node.id);
+  }
+  const actions=document.createElement("div");actions.className="node-actions";
+  actions.append(
+    makeBtn("+","small secondary",e=>{e.stopPropagation();addChildNode(node.id);}),
+    makeBtn("複製","small secondary",e=>{e.stopPropagation();copyNodeToClipboard(node.id);}),
+    makeBtn("貼上","small secondary",e=>{e.stopPropagation();pasteClipboardAsChild(node.id);}),
+    makeBtn("刪除","small danger",e=>{e.stopPropagation();deleteNode(node.id);})
+  );
+  actions.lastChild.disabled=node.id===treeData.id;
+  nameDiv.append(indent,ex,nameEl,actions);tdName.appendChild(nameDiv);tr.appendChild(tdName);
+
+  for(const col of tableColumns){
+    const td=document.createElement("td");td.style.width=col.width+"px";td.style.minWidth=col.width+"px";td.setAttribute("data-col-width-id",col.id);
+    const input=document.createElement("input");input.className="table-cell-input";input.value=(node.tableCells&&node.tableCells[col.id])||"";input.placeholder="";input.oninput=()=>{if(!node.tableCells)node.tableCells={};node.tableCells[col.id]=input.value;};
+    input.onmousedown=e=>{selectNodeFromGridCell(node.id);e.stopPropagation();};
+    input.onclick=e=>e.stopPropagation();
+    input.onfocus=()=>selectNodeFromGridCell(node.id);
+    td.appendChild(input);tr.appendChild(td);
+  }
+  return tr;
+}
+function makeBtn(text,cls,handler){const b=document.createElement("button");b.textContent=text;b.className=cls;b.onclick=handler;return b;}
+
+function toggleNodeSummary(){nodeSummaryCollapsed=!nodeSummaryCollapsed;selectedNodeSummary.classList.toggle("collapsed",nodeSummaryCollapsed);toggleNodeSummaryBtn.textContent=nodeSummaryCollapsed?"展開節點資訊":"收折節點資訊";}
+function renderPropertyPanel(){
+  const info=getSelectedNodeInfo();
+  selectedNodeSummary.classList.toggle("collapsed",nodeSummaryCollapsed);
+  toggleNodeSummaryBtn.textContent=nodeSummaryCollapsed?"展開節點資訊":"收折節點資訊";
+  if(!info){selectedNodeSummary.innerHTML="<div>找不到選取節點</div>";propertyList.innerHTML="";return;}
+  selectedNodeSummary.innerHTML="";
+  [["Node Name",info.node.name],["Node ID",info.node.id],["Node Path",info.path.join(" / ")],["Selected Count",String(selectedNodeIds.size)],["快捷鍵","Ctrl/Cmd + Click 多選；Ctrl/Cmd + C 複製節點；Ctrl/Cmd + V 貼上節點"]].forEach(r=>{
+    const l=document.createElement("div");l.className="summary-label";l.textContent=r[0];
+    const v=document.createElement("div");v.className="summary-value";v.textContent=r[1];
+    selectedNodeSummary.append(l,v);
+  });
+  propertyList.innerHTML="";
+  if(info.node.properties.length===0){const empty=document.createElement("div");empty.className="empty-result";empty.textContent="目前沒有 property，請點擊「新增 Property」。";propertyList.appendChild(empty);return;}
+  for(const p of info.node.properties)propertyList.appendChild(renderPropertyRow(p));
+}
+function renderPropertyRow(p){
+  const row=document.createElement("div");row.className="property-row";
+  const key=fieldWrap("Key");key.classList.add("property-field-inline");
+  const keyInput=document.createElement("input");
+  keyInput.value=p.key;
+  keyInput.placeholder="輸入或選擇 key";
+  keyInput.setAttribute("list","propertyKeyDatalist");
+  keyInput.onfocus=()=>renderPropertyKeyDatalist(keyInput.value);
+  keyInput.oninput=()=>{updateProperty(p.id,"key",keyInput.value);renderPropertyKeyDatalist(keyInput.value);};
+  key.appendChild(keyInput);
+  const val=fieldWrap("Value");val.classList.add("property-field-inline");
+  if(p.valueType==="text"){
+    const vi=document.createElement("input");vi.value=typeof p.value==="string"?p.value:"";vi.placeholder="任意文字";vi.oninput=()=>updateProperty(p.id,"value",vi.value);val.appendChild(vi);
+  }else val.appendChild(renderReferenceEditor(p));
+  const type=fieldWrap("Value Type");type.classList.add("property-field-inline");
+  const sel=document.createElement("select");sel.innerHTML='<option value="text">text</option><option value="nodeReference">nodeReference</option>';sel.value=p.valueType;sel.onchange=()=>updateProperty(p.id,"valueType",sel.value);type.appendChild(sel);
+  const act=document.createElement("div");act.className="property-actions";act.appendChild(makeBtn("刪除","danger small",()=>deleteProperty(p.id)));
+  row.append(key,val,type,act);return row;
+}
+function fieldWrap(label){const d=document.createElement("div");d.className="property-field";const l=document.createElement("label");l.textContent=label;d.appendChild(l);return d;}
+function collectAllPropertyKeys(){
+  const keySet=new Set();
+  walkTree(treeData,node=>{
+    for(const p of node.properties||[]){
+      const key=String(p.key||"").trim();
+      if(key)keySet.add(key);
+    }
+  });
+  return Array.from(keySet).sort((a,b)=>a.localeCompare(b));
+}
+function renderPropertyKeyDatalist(keyword=""){
+  if(!propertyKeyDatalist)return;
+  const normalized=String(keyword||"").trim().toLowerCase();
+  const keys=collectAllPropertyKeys().filter(k=>!normalized||k.toLowerCase().includes(normalized));
+  propertyKeyDatalist.innerHTML="";
+  keys.forEach(k=>{
+    const option=document.createElement("option");
+    option.value=k;
+    propertyKeyDatalist.appendChild(option);
+  });
+}
+function renderReferenceEditor(p){
+  const w=document.createElement("div");w.className="reference-editor reference-inline-editor";
+  const selected=document.createElement("div");
+  selected.className="reference-value"+(p.value&&p.value.nodePath?" clickable":"");
+  selected.textContent=p.value&&p.value.nodePath?p.value.nodePath:"尚未選擇 node reference";
+  selected.title=p.value&&p.value.nodePath?"點擊後跳轉到左側 Tree Grid 對應列":"尚未選擇，請按「編輯」";
+  selected.onclick=()=>{if(p.value&&p.value.nodePath)jumpToReferenceNode(p.value);else openReferencePicker(p.id);};
+  const actions=document.createElement("div");actions.className="reference-actions";
+  const pickBtn=makeBtn(p.value&&p.value.nodePath?"編輯":"選擇","small secondary",e=>{e.stopPropagation();openReferencePicker(p.id);});
+  const clearBtn=makeBtn("清除","small secondary",e=>{e.stopPropagation();p.value=null;renderAll();});
+  actions.append(pickBtn,clearBtn);
+  w.append(selected,actions);
+  return w;
+}
+
+function searchNodes(keyword){const k=keyword.trim().toLowerCase();const all=getAllNodes(treeData,[],[]);if(!k)return all;return all.filter(i=>i.node.name.toLowerCase().includes(k)||i.path.toLowerCase().includes(k));}
+function renderGlobalSearchResults(keyword){const k=keyword.trim();if(!k){globalSearchResults.style.display="none";globalSearchResults.innerHTML="";return;}const results=searchNodes(k);globalSearchResults.innerHTML="";if(results.length===0){const empty=document.createElement("div");empty.className="empty-result";empty.textContent="找不到符合的節點";globalSearchResults.appendChild(empty);}else results.forEach(item=>globalSearchResults.appendChild(searchItem(item,()=>focusNodeFromSearch(item.node.id))));globalSearchResults.style.display="block";}
+function searchItem(item,onClick){const div=document.createElement("div");div.className="search-result-item";const name=document.createElement("div");name.className="search-result-name";name.textContent=item.node.name;const path=document.createElement("div");path.className="search-result-path";path.textContent=item.path;div.append(name,path);div.onclick=onClick;return div;}
+
+function toggleSearchArea(){const collapsed=searchContent.classList.toggle("collapsed");toggleSearchAreaBtn.textContent=collapsed?"展開搜尋區":"收折搜尋區";}
+function applyPropertyFilter(){const nodeName=String(filterNodeNameInput.value||"").trim();const key=String(filterKeyInput.value||"").trim();const value=String(filterValueInput.value||"").trim();propertyFilterState={nodeName:nodeName||"*",key:key||"*",value:value||"*"};renderAll();showToast("Property Filter 已套用");}
+function clearPropertyFilter(){propertyFilterState=null;filterNodeNameInput.value="*";filterKeyInput.value="*";filterValueInput.value="*";renderAll();showToast("Property Filter 已清除");}
+function updateFilterStatus(){if(!propertyFilterState){filterStatus.textContent="Filter：未啟用";filterStatus.classList.remove("active");return;}filterStatus.textContent="Filter：node = "+propertyFilterState.nodeName+"，key = "+propertyFilterState.key+"，value = "+propertyFilterState.value;filterStatus.classList.add("active");}
+function isNoneToken(v){return String(v||"").trim().toUpperCase()==="<NONE>";}
+function isWildcardToken(v){return String(v||"").trim()==="*";}
+function textMatchesFilter(actual,condition){const c=String(condition||"").trim();const a=String(actual||"");if(isWildcardToken(c))return true;if(isNoneToken(c))return a.trim()==="";return a.toLowerCase().includes(c.toLowerCase());}
+function propertyValueToFilterText(p){if(p.valueType==="nodeReference"){if(!p.value)return"";return[p.value.nodeId,p.value.nodeName,p.value.nodePath].filter(Boolean).join(" ");}return p.value===null||p.value===undefined?"":String(p.value);}
+function nodeMatchesPropertyFilter(node){if(!propertyFilterState)return true;const nodeNameCond=propertyFilterState.nodeName||"*";const keyCond=propertyFilterState.key;const valueCond=propertyFilterState.value;if(!textMatchesFilter(node.name,nodeNameCond))return false;const userProps=(node.properties||[]).filter(p=>String(p.key||"").trim()!=="");if(isNoneToken(keyCond)&&isNoneToken(valueCond))return userProps.length===0;if(isWildcardToken(keyCond)&&isWildcardToken(valueCond))return true;if(userProps.length===0)return textMatchesFilter("",keyCond)&&textMatchesFilter("",valueCond);return userProps.some(p=>textMatchesFilter(p.key,keyCond)&&textMatchesFilter(propertyValueToFilterText(p),valueCond));}
+function shouldRenderNodeByFilter(node){if(!propertyFilterState)return true;if(nodeMatchesPropertyFilter(node))return true;return(node.children||[]).some(child=>shouldRenderNodeByFilter(child));}
+function getVisibleChildren(node){if(!propertyFilterState)return node.children||[];return(node.children||[]).filter(child=>shouldRenderNodeByFilter(child));}
+
+function getPropertyMap(node){const m=new Map();for(const p of node.properties||[]){const k=String(p.key||"").trim();if(k&&!m.has(k))m.set(k,p);}return m;}
+function getCommonPropertyKeys(nodes){if(nodes.length===0)return[];let common=Array.from(getPropertyMap(nodes[0]).keys());for(let i=1;i<nodes.length;i++){const keys=getPropertyMap(nodes[i]);common=common.filter(k=>keys.has(k));}return common;}
+function findPropertyByKey(node,key){return(node.properties||[]).find(p=>String(p.key||"").trim()===key);}
+function defaultBulkStateForKey(key,nodes){const p=findPropertyByKey(nodes[0],key);return{key,valueType:p&&p.valueType==="nodeReference"?"nodeReference":"text",textValue:p&&typeof p.value==="string"?p.value:"",refValue:p&&p.valueType==="nodeReference"&&p.value?deepClone(p.value):null,refSearch:""};}
+function openBulkEditModal(){const nodes=getSelectedNodes();if(nodes.length<2){showToast("請先按住 Ctrl/Cmd 選取多個節點");return;}const keys=getCommonPropertyKeys(nodes);if(keys.length===0){showToast("選取節點之間沒有共同 property key，無法 bulk edit");return;}bulkState=defaultBulkStateForKey(keys[0],nodes);showModal("Bulk Edit Property",renderBulkEditBody,renderBulkEditFooter);}
+function renderBulkEditBody(){
+  const nodes=getSelectedNodes();const keys=getCommonPropertyKeys(nodes);modalBody.innerHTML="";
+  const help=document.createElement("div");help.className="help-text";help.innerHTML="只會列出 <b>所有被選節點都共同擁有</b> 的 property key。";modalBody.appendChild(help);
+  const grid=document.createElement("div");grid.className="form-grid";
+  grid.append(labelText("Selected Nodes"),plainText(nodes.map(n=>n.name).join("、")));
+  const keySel=document.createElement("select");keys.forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;keySel.appendChild(o);});keySel.value=bulkState.key;keySel.onchange=()=>{bulkState=defaultBulkStateForKey(keySel.value,nodes);renderBulkEditBody();};grid.append(labelText("Common Key"),keySel);
+  const typeSel=document.createElement("select");typeSel.innerHTML='<option value="text">text</option><option value="nodeReference">nodeReference</option>';typeSel.value=bulkState.valueType;typeSel.onchange=()=>{bulkState.valueType=typeSel.value;renderBulkEditBody();};grid.append(labelText("Value Type"),typeSel);
+  if(bulkState.valueType==="text"){const input=document.createElement("input");input.value=bulkState.textValue;input.oninput=()=>bulkState.textValue=input.value;grid.append(labelText("Value"),input);}
+  else{grid.append(labelText("Reference"),renderBulkReferenceChooser());}
+  modalBody.appendChild(grid);
+}
+function renderBulkReferenceChooser(){const wrap=document.createElement("div");wrap.className="reference-editor";const val=document.createElement("div");val.className="reference-value";val.textContent=bulkState.refValue&&bulkState.refValue.nodePath?bulkState.refValue.nodePath:"尚未選擇 node reference";const input=document.createElement("input");input.placeholder="輸入 keyword 篩選";input.value=bulkState.refSearch||"";input.oninput=()=>{bulkState.refSearch=input.value;renderBulkEditBody();};const box=document.createElement("div");box.className="reference-results";searchNodes(bulkState.refSearch||"").forEach(item=>box.appendChild(searchItem(item,()=>{bulkState.refValue={nodeId:item.node.id,nodeName:item.node.name,nodePath:item.path};renderBulkEditBody();})));wrap.append(val,input,box);return wrap;}
+function renderBulkEditFooter(){modalFooter.innerHTML="";modalFooter.append(makeBtn("取消","secondary",closeModal),makeBtn("套用 Bulk Edit","",applyBulkEdit));}
+function applyBulkEdit(){const nodes=getSelectedNodes();for(const n of nodes){const p=findPropertyByKey(n,bulkState.key);if(!p)continue;p.valueType=bulkState.valueType;p.value=bulkState.valueType==="nodeReference"?(bulkState.refValue?deepClone(bulkState.refValue):null):bulkState.textValue;p.exportAsChild=false;}refreshAllNodeReferences();renderAll();closeModal();showToast("Bulk Edit 已套用到 "+nodes.length+" 個節點");}
+
+function copySelectedPropertyList(){const info=getSelectedNodeInfo();if(!info)return;propertyClipboard={sourceNodePath:info.path.join(" / "),properties:deepClone(info.node.properties||[])};updateClipboardUi();showToast("已複製「"+info.node.name+"」的 property list");}
+function openApplyPropertyModal(){if(!propertyClipboard){showToast("Property Clipboard 是空的，請先複製 Property 內容");return;}const nodes=getSelectedNodes();if(nodes.length===0){showToast("請先選取要套用的節點");return;}showModal("套用 Property 到選取節點",renderApplyPropertyBody,renderApplyPropertyFooter);}
+function renderApplyPropertyBody(){const nodes=getSelectedNodes();modalBody.innerHTML="";const help=document.createElement("div");help.className="help-text";help.innerHTML="來源：<b>"+escapeHtml(propertyClipboard.sourceNodePath)+"</b><br>目標：<b>"+nodes.map(n=>escapeHtml(n.name)).join("、")+"</b><br>已複製 property 數量：<span class='badge'>"+propertyClipboard.properties.length+"</span>";modalBody.appendChild(help);modalBody.append(radioRow("applyMode","replaceAll","覆蓋所有 property","先清空目標節點原本的 property list，再套用複製的 property list。",true),radioRow("applyMode","mergeByKey","只針對複製的 property 做覆蓋","保留目標節點其他 property；如果 key 相同就覆蓋，沒有該 key 就新增。",false));}
+function renderApplyPropertyFooter(){modalFooter.innerHTML="";modalFooter.append(makeBtn("取消","secondary",closeModal),makeBtn("套用 Property","",applyPropertyClipboardToSelected));}
+function applyPropertyClipboardToSelected(){const mode=(document.querySelector('input[name="applyMode"]:checked')||{}).value||"replaceAll";const nodes=getSelectedNodes();for(const n of nodes){if(mode==="replaceAll"){n.properties=clonePropertyListForApply(propertyClipboard.properties);}else{for(const copied of propertyClipboard.properties){const key=String(copied.key||"").trim();if(!key)continue;const idx=n.properties.findIndex(p=>String(p.key||"").trim()===key);const cloned=clonePropertyForApply(copied);if(idx>=0)n.properties[idx]=cloned;else n.properties.push(cloned);}}}refreshAllNodeReferences();renderAll();closeModal();showToast("Property 已套用到 "+nodes.length+" 個節點");}
+function radioRow(name,value,title,desc,checked){const label=document.createElement("label");label.className="radio-row";const input=document.createElement("input");input.type="radio";input.name=name;input.value=value;input.checked=checked;const text=document.createElement("div");text.innerHTML="<b>"+escapeHtml(title)+"</b><div class='help-text'>"+escapeHtml(desc)+"</div>";label.append(input,text);return label;}
+function labelText(text){const d=document.createElement("div");d.className="summary-label";d.textContent=text;return d;}
+function plainText(text){const d=document.createElement("div");d.className="summary-value";d.textContent=text;return d;}
+function showModal(title,bodyRenderer,footerRenderer){modalTitle.textContent=title;modalOverlay.classList.add("show");bodyRenderer();footerRenderer();}
+function closeModal(){modalOverlay.classList.remove("show");modalTitle.textContent="";modalBody.innerHTML="";modalFooter.innerHTML="";bulkState=null;referencePickerState=null;}
+function escapeHtml(str){return String(str).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[ch]));}
+
+function convertTreeToExportJson(node){
+  const out={name:node.name,table:{},properties:{},children:[]};
+  for(const col of tableColumns){const v=node.tableCells&&node.tableCells[col.id];if(v!==undefined&&v!=="")out.table[col.title]=v;}
+  for(const p of node.properties){if(!p.key||!p.key.trim())continue;const key=p.key.trim();const value=normalizePropertyValueForExport(p);out.properties[key]=value;}
+  for(const c of node.children)out.children.push(convertTreeToExportJson(c));
+  return out;
+}
+function normalizePropertyValueForExport(p){if(p.valueType==="nodeReference")return p.value&&p.value.nodePath?p.value.nodePath:"";return typeof p.value==="string"?p.value:"";}
+function convertTreeToStateJson(node){
+  return{name:node.name,tableCells:deepClone(node.tableCells||{}),__SYS_METADATA:{id:node.id,expanded:!!node.expanded},properties:(node.properties||[]).map(convertPropertyToStateJson),children:(node.children||[]).map(convertTreeToStateJson)};
+}
+function convertPropertyToStateJson(p){const visibleValue=p.valueType==="nodeReference"?(p.value&&p.value.nodePath?p.value.nodePath:""):(typeof p.value==="string"?p.value:"");return{key:p.key||"",value:visibleValue,__SYS_METADATA:{id:p.id,valueType:p.valueType||"text",exportAsChild:false,nodeReference:p.valueType==="nodeReference"&&p.value?p.value:null}};}
+function convertTableColumnsToStateJson(){return tableColumns.map((c,i)=>({title:c.title,width:c.width,__SYS_METADATA:{id:c.id,order:i}}));}
+function openJsonPreviewTab(){const jsonText=JSON.stringify(convertTreeToExportJson(treeData),null,2);const win=window.open("","_blank");if(!win){showToast("瀏覽器阻擋了新分頁，請允許彈出視窗");return;}win.document.open();win.document.write("<!DOCTYPE html><html lang='zh-Hant'><head><meta charset='UTF-8'><title>Export JSON Preview</title><style>body{margin:0;background:#0f172a;color:#e5e7eb;font-family:Consolas,Monaco,monospace}header{position:sticky;top:0;background:#111827;border-bottom:1px solid #334155;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC',Arial,sans-serif}h1{font-size:16px;margin:0}button{border:0;border-radius:6px;background:#2563eb;color:white;padding:7px 10px;cursor:pointer}pre{margin:0;padding:18px;font-size:13px;line-height:1.55;white-space:pre;overflow:auto}</style></head><body><header><h1>Export JSON Preview</h1><button id='copyBtn'>Copy JSON</button></header><pre id='jsonPre'></pre><script>const jsonText="+JSON.stringify(jsonText)+";document.getElementById('jsonPre').textContent=jsonText;document.getElementById('copyBtn').onclick=function(){navigator.clipboard.writeText(jsonText);};<\/script></body></html>");win.document.close();}
+function copyExportJsonToClipboard(){copyTextToClipboard(JSON.stringify(convertTreeToExportJson(treeData),null,2),"Export JSON 已複製到剪貼簿");}
+function getVisibleTreeGridRowsForExport(){
+  const rows=[];
+  function walk(node,level){
+    if(propertyFilterState&&!shouldRenderNodeByFilter(node))return;
+    rows.push({node,level,path:getNodePath(node.id)});
+    const visibleChildren=getVisibleChildren(node);
+    if(node.expanded&&visibleChildren.length>0){
+      visibleChildren.forEach(child=>walk(child,level+1));
+    }
+  }
+  walk(treeData,0);
+  return rows;
+}
+function escapeExcelHtml(value){
+  return String(value===undefined||value===null?"":value)
+    .replace(/&/g,"&amp;")
+    .replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;");
+}
+function buildExcelHtml(){
+  const rows=getVisibleTreeGridRowsForExport();
+  const headerCells=["Level","Node Name","Node Path"].concat(tableColumns.map(c=>c.title));
+  let htmlText="<html><head><meta charset='UTF-8'></head><body>";
+  htmlText+="<table border='1'>";
+  htmlText+="<thead><tr>"+headerCells.map(h=>"<th>"+escapeExcelHtml(h)+"</th>").join("")+"</tr></thead>";
+  htmlText+="<tbody>";
+  rows.forEach(item=>{
+    const node=item.node;
+    const cells=[
+      item.level,
+      " ".repeat(item.level*2)+node.name,
+      item.path
+    ].concat(tableColumns.map(col=>node.tableCells&&node.tableCells[col.id]?node.tableCells[col.id]:""));
+    htmlText+="<tr>"+cells.map(c=>"<td>"+escapeExcelHtml(c)+"</td>").join("")+"</tr>";
+  });
+  htmlText+="</tbody></table></body></html>";
+  return htmlText;
+}
+async function exportTreeGridToExcel(){
+  const excelHtml=buildExcelHtml();
+  const defaultFileName="tree-grid-export.xls";
+
+  if(window.showSaveFilePicker){
+    try{
+      const fileHandle=await window.showSaveFilePicker({
+        suggestedName:defaultFileName,
+        types:[{
+          description:"Excel-compatible file",
+          accept:{"application/vnd.ms-excel":[".xls"]}
+        }]
+      });
+      const writable=await fileHandle.createWritable();
+      await writable.write(new Blob([excelHtml],{type:"application/vnd.ms-excel;charset=utf-8"}));
+      await writable.close();
+      showToast("Tree Grid 已匯出 Excel");
+      return;
+    }catch(error){
+      if(error&&error.name==="AbortError"){
+        showToast("已取消匯出");
+        return;
+      }
+      console.warn("showSaveFilePicker failed, fallback to download.",error);
+    }
+  }
+
+  const blob=new Blob([excelHtml],{type:"application/vnd.ms-excel;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=defaultFileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("已匯出 Excel 檔案");
+}
+async function saveTreeJsonToFile(){
+  const payload={
+    schema:"tree-grid-property-editor-state",
+    version:4,
+    __SYS_METADATA:{
+      savedAt:new Date().toISOString(),
+      metadataKey:"__SYS_METADATA",
+      nodeNameColumnWidth:nodeNameColumnWidth,
+      note:"System fields are stored under __SYS_METADATA to avoid mixing with user data."
+    },
+    tableColumns:convertTableColumnsToStateJson(),
+    treeData:convertTreeToStateJson(treeData)
+  };
+  const jsonText=JSON.stringify(payload,null,2);
+  const defaultFileName="tree-grid-property-editor-state.json";
+
+  if(window.showSaveFilePicker){
+    try{
+      const fileHandle=await window.showSaveFilePicker({
+        suggestedName:defaultFileName,
+        types:[{
+          description:"JSON Files",
+          accept:{"application/json":[".json"]}
+        }]
+      });
+      const writable=await fileHandle.createWritable();
+      await writable.write(new Blob([jsonText],{type:"application/json"}));
+      await writable.close();
+      showToast("Tree Grid JSON 已儲存");
+      return;
+    }catch(error){
+      if(error&&error.name==="AbortError"){
+        showToast("已取消儲存");
+        return;
+      }
+      console.warn("showSaveFilePicker failed, fallback to download.",error);
+    }
+  }
+
+  const blob=new Blob([jsonText],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=defaultFileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("瀏覽器不支援儲存對話框，已改用下載方式");
+}
+function handleLoadTreeFile(e){
+  const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;const reader=new FileReader();
+  reader.onload=()=>{try{const payload=JSON.parse(String(reader.result||""));nodeNameColumnWidth=Number(payload&&payload.__SYS_METADATA&&payload.__SYS_METADATA.nodeNameColumnWidth)||320;tableColumns=normalizeLoadedColumns(payload.tableColumns||payload.columns||[]);const raw=payload&&payload.treeData?payload.treeData:payload;treeData=normalizeLoadedTree(raw);selectedNodeId=treeData.id;selectedNodeIds=new Set([treeData.id]);editingNodeId=null;editingColumnId=null;referenceSearchKeywords={};nodeClipboard=null;propertyClipboard=null;syncIdCounterWithTree();removeInvalidNodeReferences();refreshAllNodeReferences();renderAll();showToast("Tree Grid JSON 已讀取成功");}catch(err){console.error(err);showToast("讀取失敗：JSON 格式不正確或資料結構無法解析");}};
+  reader.onerror=()=>showToast("讀取檔案失敗");reader.readAsText(file,"utf-8");
+}
+function normalizeLoadedColumns(raw){
+  if(!Array.isArray(raw)||raw.length===0)return[{id:createId("col"),title:"Status",width:130}];
+  return raw.map((c,i)=>({id:normalizeColumnId(c.__SYS_METADATA&&c.__SYS_METADATA.id || c.id),title:String(c.title||c.name||("Column "+(i+1))),width:Number(c.width||140)}));
+}
+function normalizeColumnId(raw){return typeof raw==="string"&&raw.trim()?raw.trim():createId("col");}
+function normalizeLoadedTree(raw){if(!raw||typeof raw!=="object")throw new Error("Invalid tree root");return normalizeLoadedNode(raw,new Set(),new Set(),true);}
+function normalizeLoadedNode(raw,usedNodes,usedProps,isRoot){
+  const meta=raw.__SYS_METADATA||{};const id=normalizeUniqueId(meta.id||raw.id,"node",usedNodes);const children=Array.isArray(raw.children)?raw.children:[];
+  return{id,name:String(raw.name||(isRoot?"Root":"Unnamed Node")),expanded:meta.expanded!==undefined?!!meta.expanded:raw.expanded!==false,tableCells:normalizeLoadedTableCells(raw.tableCells||raw.table||{}),properties:normalizeLoadedProperties(raw.properties,usedProps),children:children.map(c=>normalizeLoadedNode(c,usedNodes,usedProps,false))};
+}
+function normalizeLoadedTableCells(raw){
+  const cells={};if(!raw||typeof raw!=="object")return cells;
+  for(const k of Object.keys(raw)){
+    const colById=tableColumns.find(c=>c.id===k);
+    const colByTitle=tableColumns.find(c=>c.title===k);
+    const id=colById?colById.id:colByTitle?colByTitle.id:k;
+    cells[id]=String(raw[k]??"");
+  }
+  return cells;
+}
+function normalizeLoadedProperties(raw,usedProps){
+  if(Array.isArray(raw))return raw.map(p=>{const meta=p.__SYS_METADATA||{};const vt=meta.valueType||p.valueType||"text";const value=vt==="nodeReference"?(meta.nodeReference||normalizePossibleNodeReference(p.value)):normalizeLoadedPropertyValue(p.value,"text");return{id:normalizeUniqueId(meta.id||p.id,"prop",usedProps),key:String(p.key||""),value,valueType:vt==="nodeReference"?"nodeReference":"text",exportAsChild:meta.exportAsChild!==undefined?!!meta.exportAsChild:false};});
+  if(raw&&typeof raw==="object")return Object.keys(raw).filter(k=>k!=="__SYS_METADATA").map(k=>{const value=raw[k];const vt=isNodeReferenceValue(value)?"nodeReference":"text";return{id:createId("prop"),key:k,value:normalizeLoadedPropertyValue(value,vt),valueType:vt,exportAsChild:false};});
+  return[];
+}
+function normalizePossibleNodeReference(value){if(isNodeReferenceValue(value))return{nodeId:String(value.nodeId||""),nodeName:String(value.nodeName||""),nodePath:String(value.nodePath||"")};if(typeof value==="string"&&value.trim())return{nodeId:"",nodeName:value.split("/").pop().trim(),nodePath:value};return null;}
+function normalizeLoadedPropertyValue(value,vt){if(vt==="nodeReference")return normalizePossibleNodeReference(value);if(value===null||value===undefined)return"";return typeof value==="string"?value:JSON.stringify(value);}
+function isNodeReferenceValue(v){return !!(v&&typeof v==="object"&&!Array.isArray(v)&&"nodeId" in v&&"nodeName" in v&&"nodePath" in v);}
+function normalizeUniqueId(raw,prefix,set){const value=typeof raw==="string"&&raw.trim()?raw.trim():createId(prefix);if(!set.has(value)){set.add(value);return value;}let next=createId(prefix);while(set.has(next))next=createId(prefix);set.add(next);return next;}
+function syncIdCounterWithTree(){let max=idCounter;function inspect(id){const m=String(id||"").match(/(\d+)$/);if(m)max=Math.max(max,Number(m[1]));}function walk(n){inspect(n.id);for(const p of n.properties||[])inspect(p.id);for(const c of n.children||[])walk(c);}for(const col of tableColumns)inspect(col.id);walk(treeData);idCounter=max;}
+function walkTree(node,fn){fn(node);for(const child of node.children||[])walkTree(child,fn);}
+function copyTextToClipboard(text,msg){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(()=>showToast(msg)).catch(()=>fallbackCopyText(text,msg));else fallbackCopyText(text,msg);}
+function fallbackCopyText(text,msg){const t=document.createElement("textarea");t.value=text;t.style.position="fixed";t.style.left="-9999px";t.style.top="-9999px";document.body.appendChild(t);t.focus();t.select();try{document.execCommand("copy");showToast(msg);}catch(e){showToast("複製失敗，請手動選取內容");}document.body.removeChild(t);}
+function updateClipboardUi(){clipboardLabel.textContent=nodeClipboard&&nodeClipboard.node?"Node Clipboard："+nodeClipboard.sourceNodePath:"Node Clipboard：空";propClipboardLabel.textContent=propertyClipboard?"Property Clipboard："+propertyClipboard.sourceNodePath:"Property Clipboard：空";}
+function showToast(msg){toast.textContent=msg;toast.classList.add("show");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toast.classList.remove("show"),1800);}
+</script>
 </body>
 </html>
