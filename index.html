@@ -114,7 +114,7 @@ tr.selected .node-actions{display:flex}
 .checkbox-field{display:flex;align-items:center;gap:7px;padding-top:0;font-size:13px;color:#374151;white-space:nowrap;align-self:center}
 .checkbox-field input{width:16px;height:16px}
 .property-actions{padding-top:0;align-self:center}
-.reference-editor{display:flex;flex-direction:column;gap:8px;position:relative}.reference-inline-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;width:100%}
+.reference-editor{display:flex;flex-direction:column;gap:8px;position:relative}.reference-inline-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;width:100%}.hyperlink-inline-editor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;width:100%}.hyperlink-value{padding:8px 10px;border-radius:8px;background:#f3f4f6;font-size:13px;color:#1d4ed8;min-height:32px;display:flex;align-items:center;word-break:break-word;font-weight:700;cursor:pointer}.hyperlink-value:hover{text-decoration:underline;background:#dbeafe}.hyperlink-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}
 .reference-value{padding:8px 10px;border-radius:8px;background:#f3f4f6;font-size:13px;color:#374151;min-height:32px;display:flex;align-items:center;word-break:break-word}.reference-value.clickable{cursor:pointer;color:#1d4ed8;font-weight:700}.reference-value.clickable:hover{text-decoration:underline;background:#dbeafe}.reference-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}.reference-select{width:100%;min-height:280px;font-size:13px}
 .reference-results{max-height:180px;overflow-y:auto;border:1px solid #e5e7eb;border-radius:8px;background:#fff}
 .hidden-file-input{display:none}
@@ -301,6 +301,7 @@ let draggedColumnId=null;
 let bulkState=null;
 let propertyFilterState=null;
 let referencePickerState=null;
+let hyperlinkEditorState=null;
 let nodeSummaryCollapsed=true;
 let resizingColumn=null;
 
@@ -556,7 +557,36 @@ function deleteProperty(id){
   delete referenceSearchKeywords[id];
   renderAll();
 }
-function updateProperty(id,field,value){const info=getSelectedNodeInfo();if(!info)return;const p=info.node.properties.find(x=>x.id===id);if(!p)return;if(field==="valueType"){p.valueType=value;p.value=value==="text"?"":null;if(value==="nodeReference"){referenceSearchKeywords[id]="";renderAll();setTimeout(()=>openReferencePicker(id),0);return;}renderAll();return;}if(field==="exportAsChild"){p.exportAsChild=value;return;}p[field]=value;}
+function updateProperty(id,field,value){
+  const info=getSelectedNodeInfo();if(!info)return;
+  const p=info.node.properties.find(x=>x.id===id);if(!p)return;
+
+  if(field==="valueType"){
+    const previousType=p.valueType||"text";
+    const previousValue=deepClone(p.value);
+
+    if(value==="hyperLink"){
+      openHyperLinkEditor(id,previousType,previousValue);
+      return;
+    }
+
+    p.valueType=value;
+    p.value=value==="text"?"":null;
+
+    if(value==="nodeReference"){
+      referenceSearchKeywords[id]="";
+      renderAll();
+      setTimeout(()=>openReferencePicker(id),0);
+      return;
+    }
+
+    renderAll();
+    return;
+  }
+
+  if(field==="exportAsChild"){p.exportAsChild=value;return;}
+  p[field]=value;
+}
 function updateReferenceSearchKeyword(id,keyword){referenceSearchKeywords[id]=keyword;renderPropertyPanel();}
 function selectReferenceNode(propId,nodeId){const info=getSelectedNodeInfo();if(!info)return;const p=info.node.properties.find(x=>x.id===propId);const target=findNodeById(treeData,nodeId,null,[]);if(!p||!target)return;p.value={nodeId:target.node.id,nodeName:target.node.name,nodePath:target.path.join(" / ")};referenceSearchKeywords[propId]="";renderAll();}
 function openReferencePicker(propId){
@@ -791,9 +821,15 @@ function renderPropertyRow(p){
   const val=fieldWrap("Value");val.classList.add("property-field-inline");
   if(p.valueType==="text"){
     const vi=document.createElement("input");vi.value=typeof p.value==="string"?p.value:"";vi.placeholder="任意文字";vi.oninput=()=>updateProperty(p.id,"value",vi.value);val.appendChild(vi);
-  }else val.appendChild(renderReferenceEditor(p));
+  }else if(p.valueType==="nodeReference"){
+    val.appendChild(renderReferenceEditor(p));
+  }else if(p.valueType==="hyperLink"){
+    val.appendChild(renderHyperLinkEditor(p));
+  }else{
+    const vi=document.createElement("input");vi.value=typeof p.value==="string"?p.value:"";vi.placeholder="任意文字";vi.oninput=()=>updateProperty(p.id,"value",vi.value);val.appendChild(vi);
+  }
   const type=fieldWrap("Value Type");type.classList.add("property-field-inline");
-  const sel=document.createElement("select");sel.innerHTML='<option value="text">text</option><option value="nodeReference">nodeReference</option>';sel.value=p.valueType;sel.onchange=()=>updateProperty(p.id,"valueType",sel.value);type.appendChild(sel);
+  const sel=document.createElement("select");sel.innerHTML='<option value="text">text</option><option value="nodeReference">nodeReference</option><option value="hyperLink">hyper link</option>';sel.value=p.valueType;sel.onchange=()=>updateProperty(p.id,"valueType",sel.value);type.appendChild(sel);
   const act=document.createElement("div");act.className="property-actions";act.appendChild(makeBtn("刪除","danger small",()=>deleteProperty(p.id)));
   row.append(key,val,type,act);return row;
 }
@@ -834,6 +870,124 @@ function renderReferenceEditor(p){
   return w;
 }
 
+
+function renderHyperLinkEditor(p){
+  const w=document.createElement("div");
+  w.className="hyperlink-inline-editor";
+
+  const link=document.createElement("div");
+  link.className="hyperlink-value";
+  const linkValue=normalizeHyperLinkValue(p.value);
+  link.textContent=linkValue&&linkValue.displayName?linkValue.displayName:"尚未設定 hyper link";
+  link.title=linkValue&&linkValue.url?linkValue.url:"尚未設定網址，請按「編輯」";
+  link.onclick=()=>openHyperLinkValue(linkValue);
+
+  const actions=document.createElement("div");
+  actions.className="hyperlink-actions";
+  const editBtn=makeBtn("編輯","small secondary",e=>{e.stopPropagation();openHyperLinkEditor(p.id,p.valueType,deepClone(p.value));});
+  const clearBtn=makeBtn("清除","small secondary",e=>{e.stopPropagation();p.value=null;renderAll();});
+  actions.append(editBtn,clearBtn);
+
+  w.append(link,actions);
+  return w;
+}
+function normalizeHyperLinkValue(value){
+  if(!value)return null;
+  if(typeof value==="object"&&!Array.isArray(value)){
+    return {
+      url:String(value.url||""),
+      displayName:String(value.displayName||"")
+    };
+  }
+  return null;
+}
+function openHyperLinkEditor(propId,previousType,previousValue){
+  const info=getSelectedNodeInfo();if(!info)return;
+  const prop=info.node.properties.find(p=>p.id===propId);if(!prop)return;
+  const current=prop.valueType==="hyperLink"?normalizeHyperLinkValue(prop.value):normalizeHyperLinkValue(previousValue);
+  hyperlinkEditorState={
+    propId,
+    previousType:previousType||prop.valueType||"text",
+    previousValue:deepClone(previousValue),
+    url:current&&current.url?current.url:"",
+    displayName:current&&current.displayName?current.displayName:""
+  };
+  showModal("設定 Hyper Link",renderHyperLinkEditorBody,renderHyperLinkEditorFooter);
+}
+function renderHyperLinkEditorBody(){
+  modalBody.innerHTML="";
+  const help=document.createElement("div");
+  help.className="help-text";
+  help.textContent="請輸入網址與顯示名稱。兩者皆為必填。";
+  const grid=document.createElement("div");
+  grid.className="form-grid";
+
+  const urlInput=document.createElement("input");
+  urlInput.placeholder="例如：https://example.com";
+  urlInput.value=hyperlinkEditorState.url||"";
+  urlInput.oninput=()=>hyperlinkEditorState.url=urlInput.value;
+
+  const nameInput=document.createElement("input");
+  nameInput.placeholder="例如：開啟文件";
+  nameInput.value=hyperlinkEditorState.displayName||"";
+  nameInput.oninput=()=>hyperlinkEditorState.displayName=nameInput.value;
+
+  grid.append(labelText("網址"),urlInput,labelText("顯示名稱"),nameInput);
+  modalBody.append(help,grid);
+  setTimeout(()=>urlInput.focus(),0);
+}
+function renderHyperLinkEditorFooter(){
+  modalFooter.innerHTML="";
+  modalFooter.append(
+    makeBtn("取消","secondary",()=>{closeModal();renderAll();}),
+    makeBtn("套用 Hyper Link","",applyHyperLinkEditor)
+  );
+}
+function applyHyperLinkEditor(){
+  if(!hyperlinkEditorState)return;
+  const info=getSelectedNodeInfo();if(!info)return;
+  const prop=info.node.properties.find(p=>p.id===hyperlinkEditorState.propId);
+  if(!prop)return;
+
+  const url=String(hyperlinkEditorState.url||"").trim();
+  const displayName=String(hyperlinkEditorState.displayName||"").trim();
+
+  if(!url||!displayName){
+    alert("網址與顯示名稱皆為必填。系統會還原原本的 Value Type 與 Value。");
+    prop.valueType=hyperlinkEditorState.previousType||"text";
+    prop.value=deepClone(hyperlinkEditorState.previousValue);
+    closeModal();
+    renderAll();
+    return;
+  }
+
+  prop.valueType="hyperLink";
+  prop.value={url,displayName};
+  closeModal();
+  renderAll();
+  showToast("Hyper Link 已套用");
+}
+function isValidHyperLinkUrl(url){
+  try{
+    const parsed=new URL(String(url||""));
+    return parsed.protocol==="http:"||parsed.protocol==="https:";
+  }catch(e){
+    return false;
+  }
+}
+function openHyperLinkValue(linkValue){
+  const v=normalizeHyperLinkValue(linkValue);
+  if(!v||!v.url){
+    alert("尚未設定網址。");
+    return;
+  }
+  if(!isValidHyperLinkUrl(v.url)){
+    alert("超連結不合法，請確認網址是否包含 http:// 或 https://。");
+    return;
+  }
+  window.open(v.url,"_blank","noopener,noreferrer");
+}
+
 function searchNodes(keyword){const k=keyword.trim().toLowerCase();const all=getAllNodes(treeData,[],[]);if(!k)return all;return all.filter(i=>i.node.name.toLowerCase().includes(k)||i.path.toLowerCase().includes(k));}
 function renderGlobalSearchResults(keyword){const k=keyword.trim();if(!k){globalSearchResults.style.display="none";globalSearchResults.innerHTML="";return;}const results=searchNodes(k);globalSearchResults.innerHTML="";if(results.length===0){const empty=document.createElement("div");empty.className="empty-result";empty.textContent="找不到符合的節點";globalSearchResults.appendChild(empty);}else results.forEach(item=>globalSearchResults.appendChild(searchItem(item,()=>focusNodeFromSearch(item.node.id))));globalSearchResults.style.display="block";}
 function searchItem(item,onClick){const div=document.createElement("div");div.className="search-result-item";const name=document.createElement("div");name.className="search-result-name";name.textContent=item.node.name;const path=document.createElement("div");path.className="search-result-path";path.textContent=item.path;div.append(name,path);div.onclick=onClick;return div;}
@@ -845,7 +999,7 @@ function updateFilterStatus(){if(!propertyFilterState){filterStatus.textContent=
 function isNoneToken(v){return String(v||"").trim().toUpperCase()==="<NONE>";}
 function isWildcardToken(v){return String(v||"").trim()==="*";}
 function textMatchesFilter(actual,condition){const c=String(condition||"").trim();const a=String(actual||"");if(isWildcardToken(c))return true;if(isNoneToken(c))return a.trim()==="";return a.toLowerCase().includes(c.toLowerCase());}
-function propertyValueToFilterText(p){if(p.valueType==="nodeReference"){if(!p.value)return"";return[p.value.nodeId,p.value.nodeName,p.value.nodePath].filter(Boolean).join(" ");}return p.value===null||p.value===undefined?"":String(p.value);}
+function propertyValueToFilterText(p){if(p.valueType==="nodeReference"){if(!p.value)return"";return[p.value.nodeId,p.value.nodeName,p.value.nodePath].filter(Boolean).join(" ");}if(p.valueType==="hyperLink"){const v=normalizeHyperLinkValue(p.value);return v?[v.url,v.displayName].filter(Boolean).join(" "):"";}return p.value===null||p.value===undefined?"":String(p.value);}
 function nodeMatchesPropertyFilter(node){if(!propertyFilterState)return true;const nodeNameCond=propertyFilterState.nodeName||"*";const keyCond=propertyFilterState.key;const valueCond=propertyFilterState.value;if(!textMatchesFilter(node.name,nodeNameCond))return false;const userProps=(node.properties||[]).filter(p=>String(p.key||"").trim()!=="");if(isNoneToken(keyCond)&&isNoneToken(valueCond))return userProps.length===0;if(isWildcardToken(keyCond)&&isWildcardToken(valueCond))return true;if(userProps.length===0)return textMatchesFilter("",keyCond)&&textMatchesFilter("",valueCond);return userProps.some(p=>textMatchesFilter(p.key,keyCond)&&textMatchesFilter(propertyValueToFilterText(p),valueCond));}
 function shouldRenderNodeByFilter(node){if(!propertyFilterState)return true;if(nodeMatchesPropertyFilter(node))return true;return(node.children||[]).some(child=>shouldRenderNodeByFilter(child));}
 function getVisibleChildren(node){if(!propertyFilterState)return node.children||[];return(node.children||[]).filter(child=>shouldRenderNodeByFilter(child));}
@@ -853,7 +1007,7 @@ function getVisibleChildren(node){if(!propertyFilterState)return node.children||
 function getPropertyMap(node){const m=new Map();for(const p of node.properties||[]){const k=String(p.key||"").trim();if(k&&!m.has(k))m.set(k,p);}return m;}
 function getCommonPropertyKeys(nodes){if(nodes.length===0)return[];let common=Array.from(getPropertyMap(nodes[0]).keys());for(let i=1;i<nodes.length;i++){const keys=getPropertyMap(nodes[i]);common=common.filter(k=>keys.has(k));}return common;}
 function findPropertyByKey(node,key){return(node.properties||[]).find(p=>String(p.key||"").trim()===key);}
-function defaultBulkStateForKey(key,nodes){const p=findPropertyByKey(nodes[0],key);return{key,valueType:p&&p.valueType==="nodeReference"?"nodeReference":"text",textValue:p&&typeof p.value==="string"?p.value:"",refValue:p&&p.valueType==="nodeReference"&&p.value?deepClone(p.value):null,refSearch:""};}
+function defaultBulkStateForKey(key,nodes){const p=findPropertyByKey(nodes[0],key);return{key,valueType:p&&p.valueType==="nodeReference"?"nodeReference":p&&p.valueType==="hyperLink"?"hyperLink":"text",textValue:p&&typeof p.value==="string"?p.value:"",refValue:p&&p.valueType==="nodeReference"&&p.value?deepClone(p.value):null,linkValue:p&&p.valueType==="hyperLink"&&p.value?deepClone(p.value):{url:"",displayName:""},refSearch:""};}
 function openBulkEditModal(){const nodes=getSelectedNodes();if(nodes.length<2){showToast("請先按住 Ctrl/Cmd 選取多個節點");return;}const keys=getCommonPropertyKeys(nodes);if(keys.length===0){showToast("選取節點之間沒有共同 property key，無法 bulk edit");return;}bulkState=defaultBulkStateForKey(keys[0],nodes);showModal("Bulk Edit Property",renderBulkEditBody,renderBulkEditFooter);}
 function renderBulkEditBody(){
   const nodes=getSelectedNodes();const keys=getCommonPropertyKeys(nodes);modalBody.innerHTML="";
@@ -861,14 +1015,35 @@ function renderBulkEditBody(){
   const grid=document.createElement("div");grid.className="form-grid";
   grid.append(labelText("Selected Nodes"),plainText(nodes.map(n=>n.name).join("、")));
   const keySel=document.createElement("select");keys.forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=k;keySel.appendChild(o);});keySel.value=bulkState.key;keySel.onchange=()=>{bulkState=defaultBulkStateForKey(keySel.value,nodes);renderBulkEditBody();};grid.append(labelText("Common Key"),keySel);
-  const typeSel=document.createElement("select");typeSel.innerHTML='<option value="text">text</option><option value="nodeReference">nodeReference</option>';typeSel.value=bulkState.valueType;typeSel.onchange=()=>{bulkState.valueType=typeSel.value;renderBulkEditBody();};grid.append(labelText("Value Type"),typeSel);
-  if(bulkState.valueType==="text"){const input=document.createElement("input");input.value=bulkState.textValue;input.oninput=()=>bulkState.textValue=input.value;grid.append(labelText("Value"),input);}
-  else{grid.append(labelText("Reference"),renderBulkReferenceChooser());}
+  const typeSel=document.createElement("select");typeSel.innerHTML='<option value="text">text</option><option value="nodeReference">nodeReference</option><option value="hyperLink">hyper link</option>';typeSel.value=bulkState.valueType;typeSel.onchange=()=>{bulkState.valueType=typeSel.value;renderBulkEditBody();};grid.append(labelText("Value Type"),typeSel);
+  if(bulkState.valueType==="text"){
+    const input=document.createElement("input");input.value=bulkState.textValue;input.oninput=()=>bulkState.textValue=input.value;grid.append(labelText("Value"),input);
+  }else if(bulkState.valueType==="nodeReference"){
+    grid.append(labelText("Reference"),renderBulkReferenceChooser());
+  }else if(bulkState.valueType==="hyperLink"){
+    const urlInput=document.createElement("input");
+    urlInput.placeholder="https://example.com";
+    urlInput.value=bulkState.linkValue&&bulkState.linkValue.url?bulkState.linkValue.url:"";
+    urlInput.oninput=()=>{if(!bulkState.linkValue)bulkState.linkValue={};bulkState.linkValue.url=urlInput.value;};
+    const nameInput=document.createElement("input");
+    nameInput.placeholder="顯示名稱";
+    nameInput.value=bulkState.linkValue&&bulkState.linkValue.displayName?bulkState.linkValue.displayName:"";
+    nameInput.oninput=()=>{if(!bulkState.linkValue)bulkState.linkValue={};bulkState.linkValue.displayName=nameInput.value;};
+    grid.append(labelText("網址"),urlInput,labelText("顯示名稱"),nameInput);
+  }
   modalBody.appendChild(grid);
 }
 function renderBulkReferenceChooser(){const wrap=document.createElement("div");wrap.className="reference-editor";const val=document.createElement("div");val.className="reference-value";val.textContent=bulkState.refValue&&bulkState.refValue.nodePath?bulkState.refValue.nodePath:"尚未選擇 node reference";const input=document.createElement("input");input.placeholder="輸入 keyword 篩選";input.value=bulkState.refSearch||"";input.oninput=()=>{bulkState.refSearch=input.value;renderBulkEditBody();};const box=document.createElement("div");box.className="reference-results";searchNodes(bulkState.refSearch||"").forEach(item=>box.appendChild(searchItem(item,()=>{bulkState.refValue={nodeId:item.node.id,nodeName:item.node.name,nodePath:item.path};renderBulkEditBody();})));wrap.append(val,input,box);return wrap;}
 function renderBulkEditFooter(){modalFooter.innerHTML="";modalFooter.append(makeBtn("取消","secondary",closeModal),makeBtn("套用 Bulk Edit","",applyBulkEdit));}
-function applyBulkEdit(){const nodes=getSelectedNodes();for(const n of nodes){const p=findPropertyByKey(n,bulkState.key);if(!p)continue;p.valueType=bulkState.valueType;p.value=bulkState.valueType==="nodeReference"?(bulkState.refValue?deepClone(bulkState.refValue):null):bulkState.textValue;p.exportAsChild=false;}refreshAllNodeReferences();renderAll();closeModal();showToast("Bulk Edit 已套用到 "+nodes.length+" 個節點");}
+function applyBulkEdit(){const nodes=getSelectedNodes();for(const n of nodes){const p=findPropertyByKey(n,bulkState.key);if(!p)continue;p.valueType=bulkState.valueType;
+    if(bulkState.valueType==="nodeReference")p.value=bulkState.refValue?deepClone(bulkState.refValue):null;
+    else if(bulkState.valueType==="hyperLink"){
+      const url=String(bulkState.linkValue&&bulkState.linkValue.url||"").trim();
+      const displayName=String(bulkState.linkValue&&bulkState.linkValue.displayName||"").trim();
+      if(!url||!displayName){alert("Hyper Link 的網址與顯示名稱皆為必填。");return;}
+      p.value={url,displayName};
+    }else p.value=bulkState.textValue;
+    p.exportAsChild=false;}refreshAllNodeReferences();renderAll();closeModal();showToast("Bulk Edit 已套用到 "+nodes.length+" 個節點");}
 
 function copySelectedPropertyList(){const info=getSelectedNodeInfo();if(!info)return;propertyClipboard={sourceNodePath:info.path.join(" / "),properties:deepClone(info.node.properties||[])};updateClipboardUi();showToast("已複製「"+info.node.name+"」的 property list");}
 function openApplyPropertyModal(){if(!propertyClipboard){showToast("Property Clipboard 是空的，請先複製 Property 內容");return;}const nodes=getSelectedNodes();if(nodes.length===0){showToast("請先選取要套用的節點");return;}showModal("套用 Property 到選取節點",renderApplyPropertyBody,renderApplyPropertyFooter);}
@@ -879,7 +1054,17 @@ function radioRow(name,value,title,desc,checked){const label=document.createElem
 function labelText(text){const d=document.createElement("div");d.className="summary-label";d.textContent=text;return d;}
 function plainText(text){const d=document.createElement("div");d.className="summary-value";d.textContent=text;return d;}
 function showModal(title,bodyRenderer,footerRenderer){modalTitle.textContent=title;modalOverlay.classList.add("show");bodyRenderer();footerRenderer();}
-function closeModal(){modalOverlay.classList.remove("show");modalTitle.textContent="";modalBody.innerHTML="";modalFooter.innerHTML="";bulkState=null;referencePickerState=null;}
+function closeModal(){
+  const shouldRerender=!!hyperlinkEditorState;
+  modalOverlay.classList.remove("show");
+  modalTitle.textContent="";
+  modalBody.innerHTML="";
+  modalFooter.innerHTML="";
+  bulkState=null;
+  referencePickerState=null;
+  hyperlinkEditorState=null;
+  if(shouldRerender)setTimeout(()=>renderAll(),0);
+}
 function escapeHtml(str){return String(str).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[ch]));}
 
 function convertTreeToExportJson(node){
@@ -889,11 +1074,14 @@ function convertTreeToExportJson(node){
   for(const c of node.children)out.children.push(convertTreeToExportJson(c));
   return out;
 }
-function normalizePropertyValueForExport(p){if(p.valueType==="nodeReference")return p.value&&p.value.nodePath?p.value.nodePath:"";return typeof p.value==="string"?p.value:"";}
+function normalizePropertyValueForExport(p){if(p.valueType==="nodeReference")return p.value&&p.value.nodePath?p.value.nodePath:"";if(p.valueType==="hyperLink"){const v=normalizeHyperLinkValue(p.value);return v?{url:v.url,displayName:v.displayName}:"";}return typeof p.value==="string"?p.value:"";}
 function convertTreeToStateJson(node){
   return{name:node.name,tableCells:deepClone(node.tableCells||{}),__SYS_METADATA:{id:node.id,expanded:!!node.expanded},properties:(node.properties||[]).map(convertPropertyToStateJson),children:(node.children||[]).map(convertTreeToStateJson)};
 }
-function convertPropertyToStateJson(p){const visibleValue=p.valueType==="nodeReference"?(p.value&&p.value.nodePath?p.value.nodePath:""):(typeof p.value==="string"?p.value:"");return{key:p.key||"",value:visibleValue,__SYS_METADATA:{id:p.id,valueType:p.valueType||"text",exportAsChild:false,nodeReference:p.valueType==="nodeReference"&&p.value?p.value:null}};}
+function convertPropertyToStateJson(p){
+  const visibleValue=p.valueType==="nodeReference"?(p.value&&p.value.nodePath?p.value.nodePath:""):p.valueType==="hyperLink"?(p.value&&p.value.displayName?p.value.displayName:""):(typeof p.value==="string"?p.value:"");
+  return{key:p.key||"",value:visibleValue,__SYS_METADATA:{id:p.id,valueType:p.valueType||"text",exportAsChild:false,nodeReference:p.valueType==="nodeReference"&&p.value?p.value:null,hyperLink:p.valueType==="hyperLink"&&p.value?p.value:null}};
+}
 function convertTableColumnsToStateJson(){return tableColumns.map((c,i)=>({title:c.title,width:c.width,__SYS_METADATA:{id:c.id,order:i}}));}
 function openJsonPreviewTab(){const jsonText=JSON.stringify(convertTreeToExportJson(treeData),null,2);const win=window.open("","_blank");if(!win){showToast("瀏覽器阻擋了新分頁，請允許彈出視窗");return;}win.document.open();win.document.write("<!DOCTYPE html><html lang='zh-Hant'><head><meta charset='UTF-8'><title>Export JSON Preview</title><style>body{margin:0;background:#0f172a;color:#e5e7eb;font-family:Consolas,Monaco,monospace}header{position:sticky;top:0;background:#111827;border-bottom:1px solid #334155;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC',Arial,sans-serif}h1{font-size:16px;margin:0}button{border:0;border-radius:6px;background:#2563eb;color:white;padding:7px 10px;cursor:pointer}pre{margin:0;padding:18px;font-size:13px;line-height:1.55;white-space:pre;overflow:auto}</style></head><body><header><h1>Export JSON Preview</h1><button id='copyBtn'>Copy JSON</button></header><pre id='jsonPre'></pre><script>const jsonText="+JSON.stringify(jsonText)+";document.getElementById('jsonPre').textContent=jsonText;document.getElementById('copyBtn').onclick=function(){navigator.clipboard.writeText(jsonText);};<\/script></body></html>");win.document.close();}
 function copyExportJsonToClipboard(){copyTextToClipboard(JSON.stringify(convertTreeToExportJson(treeData),null,2),"Export JSON 已複製到剪貼簿");}
@@ -1050,12 +1238,14 @@ function normalizeLoadedTableCells(raw){
   return cells;
 }
 function normalizeLoadedProperties(raw,usedProps){
-  if(Array.isArray(raw))return raw.map(p=>{const meta=p.__SYS_METADATA||{};const vt=meta.valueType||p.valueType||"text";const value=vt==="nodeReference"?(meta.nodeReference||normalizePossibleNodeReference(p.value)):normalizeLoadedPropertyValue(p.value,"text");return{id:normalizeUniqueId(meta.id||p.id,"prop",usedProps),key:String(p.key||""),value,valueType:vt==="nodeReference"?"nodeReference":"text",exportAsChild:meta.exportAsChild!==undefined?!!meta.exportAsChild:false};});
-  if(raw&&typeof raw==="object")return Object.keys(raw).filter(k=>k!=="__SYS_METADATA").map(k=>{const value=raw[k];const vt=isNodeReferenceValue(value)?"nodeReference":"text";return{id:createId("prop"),key:k,value:normalizeLoadedPropertyValue(value,vt),valueType:vt,exportAsChild:false};});
+  if(Array.isArray(raw))return raw.map(p=>{const meta=p.__SYS_METADATA||{};const vt=meta.valueType||p.valueType||"text";const value=vt==="nodeReference"?(meta.nodeReference||normalizePossibleNodeReference(p.value)):vt==="hyperLink"?(meta.hyperLink||normalizePossibleHyperLink(p.value)):normalizeLoadedPropertyValue(p.value,"text");return{id:normalizeUniqueId(meta.id||p.id,"prop",usedProps),key:String(p.key||""),value,valueType:vt==="nodeReference"?"nodeReference":vt==="hyperLink"?"hyperLink":"text",exportAsChild:false};});
+  if(raw&&typeof raw==="object")return Object.keys(raw).filter(k=>k!=="__SYS_METADATA").map(k=>{const value=raw[k];const vt=isNodeReferenceValue(value)?"nodeReference":isHyperLinkValue(value)?"hyperLink":"text";return{id:createId("prop"),key:k,value:normalizeLoadedPropertyValue(value,vt),valueType:vt,exportAsChild:false};});
   return[];
 }
 function normalizePossibleNodeReference(value){if(isNodeReferenceValue(value))return{nodeId:String(value.nodeId||""),nodeName:String(value.nodeName||""),nodePath:String(value.nodePath||"")};if(typeof value==="string"&&value.trim())return{nodeId:"",nodeName:value.split("/").pop().trim(),nodePath:value};return null;}
-function normalizeLoadedPropertyValue(value,vt){if(vt==="nodeReference")return normalizePossibleNodeReference(value);if(value===null||value===undefined)return"";return typeof value==="string"?value:JSON.stringify(value);}
+function normalizePossibleHyperLink(value){if(isHyperLinkValue(value))return{url:String(value.url||""),displayName:String(value.displayName||"")};return null;}
+function isHyperLinkValue(v){return !!(v&&typeof v==="object"&&!Array.isArray(v)&&"url" in v&&"displayName" in v);}
+function normalizeLoadedPropertyValue(value,vt){if(vt==="nodeReference")return normalizePossibleNodeReference(value);if(vt==="hyperLink")return normalizePossibleHyperLink(value);if(value===null||value===undefined)return"";return typeof value==="string"?value:JSON.stringify(value);}
 function isNodeReferenceValue(v){return !!(v&&typeof v==="object"&&!Array.isArray(v)&&"nodeId" in v&&"nodeName" in v&&"nodePath" in v);}
 function normalizeUniqueId(raw,prefix,set){const value=typeof raw==="string"&&raw.trim()?raw.trim():createId(prefix);if(!set.has(value)){set.add(value);return value;}let next=createId(prefix);while(set.has(next))next=createId(prefix);set.add(next);return next;}
 function syncIdCounterWithTree(){let max=idCounter;function inspect(id){const m=String(id||"").match(/(\d+)$/);if(m)max=Math.max(max,Number(m[1]));}function walk(n){inspect(n.id);for(const p of n.properties||[])inspect(p.id);for(const c of n.children||[])walk(c);}for(const col of tableColumns)inspect(col.id);walk(treeData);idCounter=max;}
